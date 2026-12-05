@@ -1,0 +1,347 @@
+/* ── How this site was made (app/making) ─────────────────────────────────
+   A long sheet in parts, numbered like pattern pieces, as the chapters are. */
+
+.mk {
+  display: grid;
+  gap: clamp(40px, 6vw, 72px);
+  padding: clamp(24px, 4vw, 56px) clamp(18px, 4vw, 56px) clamp(32px, 5vw, 64px);
+}
+
+.mk-head {
+  max-width: 64ch;
+}
+.mk-kicker {
+  margin: 0;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+.mk-title {
+  margin: 12px 0 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(38px, 5.4vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.mk-lede {
+  margin: 18px 0 0;
+  font-family: var(--font-read), Georgia, serif;
+  font-style: italic;
+  font-size: clamp(19px, 1.7vw, 24px);
+  line-height: 1.4;
+}
+
+/* a part: its number, as on a seam, and its name */
+.mk-part {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: clamp(14px, 2vw, 26px);
+  align-items: baseline;
+}
+.mk-part > :not(.mk-no, h2) {
+  grid-column: 1 / -1;
+}
+.mk-no {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(44px, 5vw, 66px);
+  line-height: 0.9;
+  color: var(--thread);
+}
+.mk-part h2 {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(26px, 2.8vw, 38px);
+  line-height: 1.05;
+}
+.mk-part h2 + * {
+  margin-top: clamp(20px, 2.6vw, 30px);
+}
+.mk-p {
+  max-width: 64ch;
+  margin: 0;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.mk-p + * {
+  margin-top: 18px;
+}
+.mk code {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.82em;
+  padding: 1px 5px;
+  background: rgba(140, 47, 67, 0.08);
+}
+
+/* the rules, numbered and ruled off */
+.mk-rules {
+  max-width: 70ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: 18px;
+  line-height: 1.55;
+}
+.mk-rules li {
+  counter-increment: rule;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  padding: 12px 0;
+  border-top: 1px solid rgba(74, 12, 24, 0.16);
+}
+.mk-rules li:last-child {
+  border-bottom: 1px solid rgba(74, 12, 24, 0.16);
+}
+.mk-rules li::before {
+  content: counter(rule, decimal-leading-zero);
+  padding-top: 5px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  color: var(--thread);
+}
+.mk-rules strong {
+  font-weight: 650;
+}
+
+/* the inks: chips with a wobbly edge, like everything else */
+.mk-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-swatches li {
+  display: grid;
+  gap: 3px;
+}
+.mk-chip {
+  position: relative;
+  height: 76px;
+  margin-bottom: 8px;
+  background: var(--sw);
+}
+.mk-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.4px solid var(--ink);
+  filter: url(#tb-rough-s);
+}
+.mk-sw-name {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 19px;
+  line-height: 1.1;
+}
+.mk-sw-hex {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--thread);
+}
+.mk-sw-use {
+  font-family: var(--font-read), Georgia, serif;
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+/* the type, each face at work */
+.mk-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 28px 24px;
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-types li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding-top: 14px;
+  border-top: 1.5px dashed rgba(140, 47, 67, 0.4);
+}
+.mk-type-sample {
+  min-height: 56px;
+  margin-bottom: 6px;
+  line-height: 1.05;
+}
+.mk-type-display {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 40px;
+}
+.mk-type-read {
+  font-family: var(--font-read), Georgia, serif;
+  font-style: italic;
+  font-size: 25px;
+}
+.mk-type-mono {
+  font-family: var(--font-mono), monospace;
+  font-size: 15px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.mk-type-hand {
+  font-family: var(--font-hand), cursive;
+  font-size: 44px;
+  color: var(--thread);
+}
+.mk-type-name {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.mk-type-role {
+  font-family: var(--font-read), Georgia, serif;
+  font-style: italic;
+  font-size: 15px;
+}
+
+/* the drawings: mounted on paper and pinned, or cut out and laid on the sheet */
+.mk-fig {
+  margin: 0;
+}
+.mk-fig + .mk-fig {
+  margin-top: clamp(40px, 5vw, 64px);
+}
+.mk-fig figcaption {
+  max-width: 66ch;
+  margin-top: 16px;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: 17px;
+  line-height: 1.55;
+}
+.mk-fig figcaption strong {
+  font-weight: 650;
+}
+.mk-print {
+  display: block;
+  padding: 10px;
+  background: var(--note);
+  rotate: -0.4deg;
+  box-shadow:
+    2px 3px 0 rgba(140, 47, 67, 0.1),
+    0 16px 28px -16px rgba(74, 12, 24, 0.5);
+}
+.mk-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mk-print-bare {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  rotate: none;
+}
+.mk-row {
+  display: grid;
+  gap: clamp(12px, 2vw, 24px);
+  align-items: end;
+}
+.mk-row-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.mk-row-4 .mk-print:nth-child(2n) {
+  rotate: 0.6deg;
+}
+.mk-row-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 640px;
+}
+.mk-row-cast {
+  grid-template-columns: 366fr 528fr 506fr 191fr;
+  max-width: 900px;
+}
+
+/* the film's scenes, on its timeline */
+.mk-scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 0 24px;
+  max-width: 900px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-scenes li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(74, 12, 24, 0.16);
+}
+.mk-scene-at {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  color: var(--thread);
+}
+.mk-scene-name {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 20px;
+}
+
+/* the motions, by name, as a tailor would name a stitch */
+.mk-motion,
+.mk-spec {
+  max-width: 900px;
+  margin: 0;
+}
+.mk-motion > div,
+.mk-spec > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.28fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(74, 12, 24, 0.16);
+}
+.mk-motion > div:last-child,
+.mk-spec > div:last-child {
+  border-bottom: 1px solid rgba(74, 12, 24, 0.16);
+}
+.mk-motion dt {
+  font-family: var(--font-hand), cursive;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--thread);
+}
+.mk-spec dt {
+  padding-top: 4px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+.mk-motion dd,
+.mk-spec dd {
+  margin: 0;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .mk-row-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mk-row-cast {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mk-motion > div,
+  .mk-spec > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

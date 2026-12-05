@@ -266,3 +266,15 @@
     pointer-events: none;
   }
 }
+
+/* a chapter with more than one thing in it, one under the other */
+.chapter-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.chapter-stack > * {
+  min-width: 0;
+  max-width: 100%;
+}

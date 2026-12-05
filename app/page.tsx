@@ -5,17 +5,28 @@ import Hero from "./components/hero/Hero";
 import ProjectsSection from "./components/projects/ProjectsSection";
 import ChapterNav from "./components/site/ChapterNav";
 import ChapterSeam from "./components/site/ChapterSeam";
+import SiteFooter from "./components/site/SiteFooter";
+import Voices from "./components/site/Voices";
 import WorldDoor from "./components/site/WorldDoor";
 import Study from "./components/study/Study";
+import { getProfile } from "@/lib/site/data";
 
-export default function Home() {
+export default async function Home() {
+  const { about, links } = await getProfile();
+  // other ways to reach me, under the contact form; a link that isn't set isn't shown
+  const direct = [
+    { label: links.email, href: `mailto:${links.email}` },
+    links.github && { label: "GitHub", href: links.github },
+    links.linkedin && { label: "LinkedIn", href: links.linkedin },
+    { label: "CV", href: "/cv" },
+  ].filter((l): l is { label: string; href: string } => !!l);
   return (
     <>
       <Crossroads />
       <main className="home flex flex-1 flex-col">
         {/* the masthead: at the top of the hero, and at the top of the window all the way down */}
         <ChapterNav />
-        <Hero />
+        <Hero about={about} />
         <ChapterSeam id="blog" no="01" title="The archive" line="Every lane leaves a thread. Here’s where they all lead.">
           <BlogSection />
         </ChapterSeam>
@@ -23,12 +34,16 @@ export default function Home() {
           <Study />
         </ChapterSeam>
         <ChapterSeam id="projects" no="03" title="Projects" line="Pull a thread long enough and it becomes a thing.">
-          <ProjectsSection />
+          <div className="chapter-stack">
+            <ProjectsSection />
+            <Voices />
+          </div>
         </ChapterSeam>
         <ChapterSeam id="contact" no="04" title="Contact" side="left" line="Every thread ends at someone’s door. This one’s mine.">
-          <Contact />
+          <Contact direct={direct} />
         </ChapterSeam>
         <WorldDoor />
+        <SiteFooter />
       </main>
     </>
   );

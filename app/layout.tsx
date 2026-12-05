@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Caveat, DM_Serif_Display, Newsreader, Space_Mono } from "next/font/google";
+import { SITE_URL } from "@/lib/site/url";
 import { ATLAS } from "./components/crossroads/crossroads";
 import CutTrail from "./components/site/CutTrail";
 import OwnerBar from "./components/site/OwnerBar";
@@ -32,10 +33,16 @@ const read = Newsreader({
   style: ["normal", "italic"],
 });
 
+const DESCRIPTION =
+  "A creative who can't pick a lane: tailor, fashion enthusiast, Linux tech guy \u2014 and, eventually, all of them at once.";
+
 export const metadata: Metadata = {
-  title: "Ashfaq \u2014 Portfolio",
-  description:
-    "A creative who can't pick a lane: tailor, fashion enthusiast, Linux tech guy \u2014 and, eventually, all of them at once.",
+  // share cards and canonical links are absolute from here (each page's card: opengraph-image.tsx)
+  metadataBase: new URL(SITE_URL),
+  title: "Ashfaq Khan Rafin \u2014 Portfolio",
+  description: DESCRIPTION,
+  openGraph: { type: "website", siteName: "Ashfaq Khan Rafin", title: "Ashfaq Khan Rafin \u2014 Pick a lane. Or don\u2019t.", description: DESCRIPTION, url: "/" },
+  twitter: { card: "summary_large_image" },
 };
 
 /* Decides, before the first paint, whether the home page opens with the

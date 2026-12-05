@@ -112,6 +112,9 @@
   will-change: transform;
 }
 
+.site-nav a {
+  white-space: nowrap;
+}
 @media (max-width: 720px) {
   .site-meta {
     font-size: 10px;
@@ -252,5 +255,180 @@
 @media (prefers-reduced-motion: reduce) {
   .door-cloth {
     animation: none;
+  }
+}
+
+/* ── the foot of every page (SiteFooter.tsx) ─────────────────────────────
+   One quiet strip on the bare paper, under a stitched seam: what I'm doing
+   now, where else I am, and how the site is made. */
+.foot {
+  position: relative;
+  z-index: 1;
+  /* full width even inside a centring column (the blog's .page) */
+  width: 100%;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  padding: 0 clamp(12px, 2.4vw, 32px) clamp(28px, 5vh, 56px);
+}
+.foot-in {
+  width: min(1240px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding-top: 26px;
+  border-top: 1.5px dashed rgba(140, 47, 67, 0.4);
+  text-align: center;
+}
+.foot-now {
+  margin: 0;
+  max-width: 64ch;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.foot-k {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+.foot-now em {
+  font-style: italic;
+}
+.foot-date {
+  color: rgba(74, 12, 24, 0.75);
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 24px;
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.foot-links a {
+  color: var(--ink);
+}
+.foot-colophon {
+  margin: 0;
+  max-width: 68ch;
+  font-family: var(--font-read), Georgia, serif;
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(74, 12, 24, 0.75);
+}
+@media print {
+  .foot {
+    display: none;
+  }
+}
+
+/* ── what others say (Voices.tsx): notes pinned under the projects ──────── */
+.voices {
+  width: min(1240px, 100%);
+  margin-top: clamp(30px, 4vw, 52px);
+}
+.voices-k {
+  margin: 0 0 20px;
+  text-align: center;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+.voices-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.voice {
+  position: relative;
+  padding: 30px 24px 20px;
+  background: var(--note);
+  color: var(--ink);
+  rotate: -0.8deg;
+  box-shadow:
+    2px 3px 0 rgba(140, 47, 67, 0.1),
+    0 12px 22px -14px rgba(74, 12, 24, 0.45);
+}
+.voice:nth-child(2n) {
+  rotate: 0.7deg;
+}
+.voice-pin {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.22);
+}
+.voice figure {
+  margin: 0;
+}
+.voice blockquote {
+  margin: 0;
+}
+.voice blockquote p {
+  margin: 0;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.voice blockquote p::before {
+  content: "\201C";
+}
+.voice blockquote p::after {
+  content: "\201D";
+}
+.voice figcaption {
+  display: grid;
+  gap: 3px;
+  margin-top: 14px;
+}
+.voice-name {
+  font-family: var(--font-hand), cursive;
+  font-size: 23px;
+  line-height: 1;
+  color: var(--thread);
+}
+.voice-role {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(74, 12, 24, 0.75);
+}
+
+/* narrow phones: the mark beside it already goes home, so the tags keep to one line */
+@media (max-width: 440px) {
+  .site-masthead {
+    align-items: center;
+  }
+  .site-nav {
+    gap: 6px;
+  }
+  .site-nav a {
+    padding: 7px 10px 6px;
+    letter-spacing: 0.1em;
+  }
+  .site-nav a[href="/"] {
+    display: none;
   }
 }

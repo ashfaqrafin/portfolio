@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ArticleView from "@/app/components/blog/ArticleView";
 import Masthead from "@/app/components/site/Masthead";
+import SiteFooter from "@/app/components/site/SiteFooter";
 import { getPublishedArticle, getPublishedSlugs } from "@/lib/blog/data";
 
 /* The full article page: direct visits, refreshes, shared links and
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
       tags: a.tags,
       url: `/blog/${a.slug}`,
     },
-    twitter: { card: "summary", title: a.title, description: a.excerpt || undefined },
+    twitter: { card: "summary_large_image", title: a.title, description: a.excerpt || undefined },
   };
 }
 
@@ -43,6 +44,7 @@ export default async function ArticlePage({ params }: PageProps<"/blog/[slug]">)
     <main className="page">
       <Masthead current="article" />
       <ArticleView data={data} />
+      <SiteFooter />
     </main>
   );
 }

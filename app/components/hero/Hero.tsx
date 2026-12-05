@@ -74,7 +74,8 @@ const Arrow = ({ dir }: { dir: "l" | "r" }) => (
   </svg>
 );
 
-export default function Hero() {
+/** `about`: who I am in plain words (content/site/profile.yaml), under the headline */
+export default function Hero({ about }: { about?: string }) {
   const rootRef = useRef<HTMLElement>(null);
 
   // the rest of the artwork downloads alongside the page's scripts. raster.ts
@@ -129,16 +130,26 @@ export default function Hero() {
 
       <div className="hero-card">
         <header className="hero-head">
-          <h1 className="hero-h1">
-            <span className="hero-kicker">{INTRO.name}</span>
-            <span className="hero-h1-main">{INTRO.headline}</span>{" "}
-            <span className="hero-h1-hand">
-              {INTRO.aside}
-              <svg viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                <path d="M3 8C16 4 26 9 40 6S64 2 78 6 104 9 117 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeDasharray="7 5" />
-              </svg>
-            </span>
-          </h1>
+          <div className="hero-intro">
+            <h1 className="hero-h1">
+              <span className="hero-kicker">{INTRO.name}</span>
+              <span className="hero-h1-main">{INTRO.headline}</span>{" "}
+              <span className="hero-h1-hand">
+                {INTRO.aside}
+                <svg viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  <path d="M3 8C16 4 26 9 40 6S64 2 78 6 104 9 117 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeDasharray="7 5" />
+                </svg>
+              </span>
+            </h1>
+            {about && (
+              <p className="hero-lede">
+                {about}{" "}
+                <a className="hero-cv stitch" href="/cv">
+                  Read my CV
+                </a>
+              </p>
+            )}
+          </div>
           {/* the stage's name: the engine rewrites it as the animation moves on */}
           <div className="hero-caption flip" data-hero="caption">
             <p className="hero-title" data-hero="title">

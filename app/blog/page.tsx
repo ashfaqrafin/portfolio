@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import BlogSection from "../components/blog/BlogSection";
 import Masthead from "../components/site/Masthead";
+import SiteFooter from "../components/site/SiteFooter";
 
 export const metadata: Metadata = {
   title: "The Thread Board — Ashfaq",
@@ -12,6 +13,7 @@ export default function BlogPage() {
     <main className="page">
       <Masthead current="board" />
       <BlogSection headingLevel={1} />
+      <SiteFooter />
     </main>
   );
 }

@@ -1,0 +1,190 @@
+/* ── A project's own page (app/projects/[slug]) ──────────────────────────
+   The sketchbook page as its cover, then the drafting file behind it and the
+   photographs of the real thing. */
+
+.pjc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(26px, 4vw, 48px);
+}
+.pjc-back {
+  align-self: flex-start;
+  font-family: var(--font-mono), monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+.pjc-back:hover {
+  color: var(--ink);
+}
+
+/* the cover: one page, no turning; it draws itself on arrival in CSS alone,
+   and arrives drawn with reduced motion */
+.pj-solo {
+  margin-top: 6px;
+}
+.pj-solo .pj-pages {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-solo .pj-page *,
+  .pj-solo .pj-page *::before,
+  .pj-solo .pj-page *::after {
+    animation: none !important;
+  }
+}
+
+/* a heading over each part, like the chapter labels */
+.pjc-k {
+  margin: 0 0 18px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+.pjc-k::after {
+  content: "";
+  display: block;
+  width: 186px;
+  height: 9px;
+  margin-top: 9px;
+  background:
+    linear-gradient(var(--thread), var(--thread)) 0 100% / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--thread) 0 1px, transparent 1px 30px) 0 100% / 100% 9px no-repeat,
+    repeating-linear-gradient(90deg, var(--thread) 0 1px, transparent 1px 6px) 0 100% / 100% 4px no-repeat;
+  opacity: 0.75;
+}
+
+/* the case study: the articles' reading face, at a reading width */
+.pjc-file {
+  width: min(68ch, 100%);
+}
+.pjc-body > :first-child {
+  margin-top: 0;
+}
+.pjc-body > h2:first-child::before {
+  display: none;
+}
+
+/* the photographs: prints pinned to the board, in the site's one ink until
+   pointed at, when the colour comes up through it */
+.pjc-photos {
+  width: 100%;
+}
+.pjc-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.pjc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: clamp(22px, 3vw, 36px);
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pjc-photo {
+  margin: 0;
+  padding: 10px 10px 12px;
+  background: var(--note);
+  rotate: -0.6deg;
+  box-shadow:
+    2px 3px 0 rgba(140, 47, 67, 0.1),
+    0 14px 24px -14px rgba(74, 12, 24, 0.5);
+  transition: rotate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pjc-grid li:nth-child(2n) .pjc-photo {
+  rotate: 0.8deg;
+}
+.pjc-grid li:nth-child(3n) .pjc-photo {
+  rotate: -0.2deg;
+}
+.pjc-print {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.pjc-print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pjc-ink {
+  filter: url(#pjc-duo);
+}
+.pjc-colour {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.pjc-photo:hover,
+.pjc-photo:focus-within {
+  rotate: 0deg;
+}
+.pjc-photo:hover .pjc-colour {
+  opacity: 1;
+}
+.pjc-photo figcaption {
+  margin-top: 10px;
+  font-family: var(--font-hand), cursive;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--thread);
+}
+
+/* to the next sheet, and the one before */
+.pjc-pager {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  padding-top: 22px;
+  border-top: 1.5px dashed rgba(140, 47, 67, 0.4);
+}
+.pjc-pager a {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.pjc-pager-next {
+  justify-items: end;
+  text-align: right;
+}
+.pjc-pager-k {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+.pjc-pager-t {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+@media (max-width: 640px) {
+  .pjc-pager {
+    grid-template-columns: 1fr;
+  }
+  .pjc-pager-next {
+    justify-items: start;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pjc-photo,
+  .pjc-colour {
+    transition: none;
+  }
+}

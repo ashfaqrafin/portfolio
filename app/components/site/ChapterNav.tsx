@@ -55,14 +55,16 @@ export default function ChapterNav() {
   useEffect(() => {
     const sections = CHAPTERS.map((c) => document.getElementById(c.id)).filter((el): el is HTMLElement => !!el);
     if (!sections.length) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id as Id);
-        // above the first chapter (back in the hero): none
-        if (sections[0].getBoundingClientRect().top > window.innerHeight * 0.45) setActive(null);
-      },
-      { rootMargin: "-45% 0px -54% 0px" },
-    );
+    // the chapter you're in is the last whose top has passed the middle of the
+    // window (none, back in the hero); asked again whenever one crosses it, so a
+    // jump straight past several chapters still lands on the right one
+    const pick = () => {
+      const mid = window.innerHeight * 0.45;
+      let cur: Id | null = null;
+      for (const s of sections) if (s.getBoundingClientRect().top <= mid) cur = s.id as Id;
+      setActive(cur);
+    };
+    const io = new IntersectionObserver(pick, { rootMargin: "-45% 0px -54% 0px" });
     sections.forEach((s) => io.observe(s));
     return () => io.disconnect();
   }, []);

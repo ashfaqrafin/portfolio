@@ -1,0 +1,252 @@
+/* ── The CV (app/cv): a spec sheet ──────────────────────────────────────
+   A title block across the top, as on a project's drafting sheet, then
+   ruled sections numbered like pattern pieces. On paper it drops the desk,
+   the masthead and the foot, and keeps to one clean A4 sheet or two. */
+
+.cv {
+  display: grid;
+  gap: clamp(26px, 3.6vw, 40px);
+  padding: clamp(20px, 3.4vw, 44px) clamp(18px, 4vw, 52px) clamp(28px, 4vw, 52px);
+}
+
+.cv-block {
+  display: flex;
+  border: 1.5px solid var(--ink);
+}
+.cv-cell {
+  display: grid;
+  gap: 4px;
+  padding: 9px 16px 10px;
+}
+.cv-cell + .cv-cell {
+  border-left: 1.5px solid var(--ink);
+}
+.cv-cell-grow {
+  flex: 1;
+}
+.cv-lbl {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+.cv-val {
+  font-family: var(--font-mono), monospace;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cv-intro {
+  max-width: 66ch;
+}
+.cv-title {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(36px, 4.6vw, 60px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.cv-about {
+  margin: 14px 0 0;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.5;
+}
+.cv-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 16px 0 0;
+  font-family: var(--font-mono), monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+}
+.cv-links a {
+  color: var(--ink);
+}
+.cv-print {
+  margin-top: 20px;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono), monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: var(--cursor-pointer, pointer);
+  transition: background 0.2s ease;
+}
+.cv-print:hover {
+  background: var(--thread);
+  border-color: var(--thread);
+}
+.cv-print:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (scripting: none) {
+  .cv-print {
+    display: none;
+  }
+}
+
+/* a section: its number and name, then a ruled list */
+.cv-part h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 6px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--ink);
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(23px, 2.2vw, 30px);
+  line-height: 1.1;
+}
+.cv-no {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  color: var(--thread);
+}
+.cv-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-entries > li {
+  display: grid;
+  grid-template-columns: minmax(96px, 0.16fr) minmax(0, 1fr);
+  gap: 18px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(74, 12, 24, 0.16);
+  break-inside: avoid;
+}
+.cv-when {
+  padding-top: 4px;
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--thread);
+}
+.cv-what {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.cv-what a {
+  color: inherit;
+}
+.cv-kind {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+.cv-where {
+  margin: 4px 0 0;
+  font-family: var(--font-read), Georgia, serif;
+  font-style: italic;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+.cv-stack {
+  margin: 6px 0 0;
+  font-family: var(--font-mono), monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: rgba(74, 12, 24, 0.8);
+}
+.cv-notes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+.cv-more {
+  margin: 12px 0 0;
+  font-family: var(--font-read), Georgia, serif;
+  font-style: italic;
+  font-size: 16px;
+}
+.cv-more a {
+  color: var(--ink);
+}
+.cv-tools {
+  margin: 12px 0 0;
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  line-height: 1.8;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 640px) {
+  .cv-block {
+    flex-wrap: wrap;
+  }
+  .cv-cell-grow {
+    flex-basis: 100%;
+  }
+  .cv-cell-grow + .cv-cell {
+    border-left: 0;
+  }
+  .cv-cell:not(.cv-cell-grow) {
+    border-top: 1.5px solid var(--ink);
+  }
+  .cv-entries > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+/* on paper: the sheet alone, ink on white, links spelt out */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 15mm;
+  }
+  html:has(.cv),
+  html:has(.cv) body {
+    background: #fff !important;
+  }
+  html:has(.cv) body::before,
+  html:has(.cv) body::after,
+  html:has(.cv) .site-masthead,
+  html:has(.cv) .cut-trail,
+  html:has(.cv) .owner-bar {
+    display: none !important;
+  }
+  html:has(.cv) .page {
+    padding: 0;
+  }
+  .cv.sheet {
+    width: 100%;
+    padding: 0;
+    box-shadow: none;
+    background: #fff;
+  }
+  .cv.sheet::before,
+  .cv.sheet::after,
+  .cv-print {
+    display: none;
+  }
+  .cv-part {
+    break-inside: auto;
+  }
+  .cv-part h2 {
+    break-after: avoid;
+  }
+  .cv a {
+    background: none !important;
+    padding: 0;
+  }
+}

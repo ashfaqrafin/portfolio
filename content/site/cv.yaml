@@ -1,0 +1,25 @@
+# The CV (/cv), laid out as a spec sheet. Projects, writing and tools fill
+# themselves in from the site; this is what only you can say. A section left
+# empty isn't shown. See docs/site.md.
+
+education:
+  - what: Computer science and economics (double major), minor in political science
+    # where: University name
+    # when: 2024 – now
+    # notes:
+    #   - A course, a thesis, a result worth a line
+
+experience: []
+# experience:
+#   - what: Your role
+#     where: Where
+#     when: 2025
+#     notes:
+#       - What you did, and what came of it
+
+awards: []
+
+languages: []
+# languages:
+#   - A language (native)
+#   - Another (fluent)

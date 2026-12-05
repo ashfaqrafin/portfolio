@@ -30,13 +30,10 @@ import "./pipeline.css";
 const MAX = 600;
 const MIN = 10;
 
-/** Other ways to reach me, shown under the form. Add an email or LinkedIn here. */
-const DIRECT: { label: string; href: string }[] = [
-  // the address itself is the label, so it can be read or copied as well as clicked
-  { label: "ashfaqkhanrafin@gmail.com", href: "mailto:ashfaqkhanrafin@gmail.com" },
-  { label: "GitHub", href: "https://github.com/ashfaqrafin" },
-  // { label: "LinkedIn", href: "https://www.linkedin.com/in/you" },
-];
+/** Other ways to reach me, shown under the form: from content/site/profile.yaml
+   (the page passes them in). The address itself is the label, so it can be read
+   or copied as well as clicked. */
+export type DirectLink = { label: string; href: string };
 
 type Via = "email" | "whatsapp" | "social";
 type Phase = "idle" | "sending" | "sent" | "returned";
@@ -126,7 +123,7 @@ function Icon({ via }: { via: Via }) {
   );
 }
 
-export default function Contact() {
+export default function Contact({ direct = [] }: { direct?: DirectLink[] }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [message, setMessage] = useState("");
   const [name, setName] = useState("");
@@ -453,11 +450,11 @@ export default function Contact() {
 
       <p className="ct-direct">
         <span>Or write directly</span>
-        {DIRECT.map((d) => (
+        {direct.map((d) => (
           <a key={d.href} className="ct-pill" href={d.href} target={d.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">
             <span className="stitch-in">{d.label}</span>
             <span className="ct-arrow" aria-hidden="true">
-              &#8599;
+              {d.href.startsWith("/") ? <>&rarr;</> : <>&#8599;</>}
             </span>
           </a>
         ))}

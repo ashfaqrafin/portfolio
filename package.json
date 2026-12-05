@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "check:guards": "node scripts/check-owner-guards.mjs",
     "test:rule": "node --test tests/owner-rule.test.ts",
-    "test:unit": "node --test tests/unit.test.ts tests/projects.test.ts tests/inbox.test.ts tests/sheets.test.ts",
+    "test:unit": "node --test tests/unit.test.ts tests/projects.test.ts tests/inbox.test.ts tests/sheets.test.ts tests/site.test.ts",
     "test:e2e": "node tests/e2e.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:seed": "node scripts/db-seed.ts",
@@ -18,7 +18,8 @@
     "contact:art": "node scripts/contact-art.mjs",
     "education:art": "node scripts/education-art.mjs",
     "desk:strays": "node scripts/desk-strays.mjs",
-    "intro:art": "node scripts/crossroads-art.mjs"
+    "intro:art": "node scripts/crossroads-art.mjs",
+    "making:art": "node scripts/making-art.mjs"
   },
   "dependencies": {
     "@types/three": "^0.186.0",

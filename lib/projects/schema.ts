@@ -12,6 +12,14 @@ export const projectLinkSchema = z.strictObject({
   href: z.url({ protocol: /^https?$/, hostname: z.regexes.domain }),
 });
 
+export const projectPhotoSchema = z.strictObject({
+  /** a file in public/projects/<slug>/, given from the site's root: /projects/<slug>/front.jpg */
+  src: z.string().regex(/^\/projects\/[a-z0-9-]+\/[\w.-]+\.(?:jpe?g|png|webp)$/i, "a file in public/projects/<slug>/: /projects/<slug>/name.jpg"),
+  /** what's in it, for someone who can't see it */
+  alt: z.string().trim().min(1, "required").max(200),
+  caption: z.string().trim().max(140).optional(),
+});
+
 export const projectSchema = z.strictObject({
   slug: slugSchema,
   title: z.string().trim().min(1, "required").max(60),
@@ -29,6 +37,8 @@ export const projectSchema = z.strictObject({
     .refine((s) => new Set(s).size === s.length, "duplicate material")
     .default([]),
   links: z.array(projectLinkSchema).max(4, "at most 4 links").default([]),
+  /** photographs of the real thing (a garment, a pattern, a toile): public/projects/<slug>/…, shown on the project's page */
+  photos: z.array(projectPhotoSchema).max(12, "at most 12 photos").default([]),
   /** lower comes first */
   order: z.number().int().min(0).max(999).default(100),
   draft: z.boolean().default(false),

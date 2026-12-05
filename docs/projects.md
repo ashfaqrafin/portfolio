@@ -33,6 +33,8 @@ A blank line starts a new paragraph, and a run of lines starting
 with "- " becomes a list.
 ```
 
+**Photographs and a case study** (optional): a project can also list `photos:` of the real thing, and have a case study in `content/projects/cases/<slug>.md`. Both show on the project's own page, `/projects/<slug>`, which opens with its sketchbook page. Once either is there, the sketchbook page offers **Open the drafting file →**. See [site.md](site.md#case-studies-contentprojectscasesslugmd).
+
 **`<slug>.svg`** (optional): the logo the page draws.
 - **Use outlines.** Every shape is drawn as a line, in the order it appears in the file, so put shapes in the order you'd sketch them.
 - **Fills get hatched.** A filled shape is outlined first and then hatched in. Give a shape `fill="none"` if it should stay a line.

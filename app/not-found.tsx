@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Masthead from "./components/site/Masthead";
+import SiteFooter from "./components/site/SiteFooter";
 
 export default function NotFound() {
   return (
@@ -18,6 +19,7 @@ export default function NotFound() {
           </Link>
         </p>
       </div>
+      <SiteFooter />
     </main>
   );
 }

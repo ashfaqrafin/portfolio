@@ -1,0 +1,27 @@
+# Who I am, in plain words. Read by the line under the headline on the home
+# page, the "Currently" note in the footer, the CV and the contact links.
+# See docs/site.md. Keep it true; keep it short.
+
+name: Ashfaq Khan Rafin
+
+# a sentence or two: under the headline on the home page, and at the top of the CV
+about: >-
+  I study computer science and economics, with a minor in political science.
+  I build peer-to-peer software, draft sewing patterns, and live in a Linux
+  terminal.
+
+# "Currently", in the footer. Dated, so nobody reads last year's news as today's.
+now:
+  updated: 2026-11
+  doing:
+    - Studying computer science and economics
+  # what you're making at the moment, a line each:
+  # building:
+  #   - ogGIT, Git between peers, in Rust
+  # what you'd say yes to (leave it out to say nothing):
+  # open_to: Internships and collaborations from summer 2027
+
+links:
+  email: ashfaqkhanrafin@gmail.com
+  github: https://github.com/ashfaqrafin
+  # linkedin: https://www.linkedin.com/in/your-name

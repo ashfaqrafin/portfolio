@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/": ["./content/projects/**/*"],
     "/api/projects/[slug]/art": ["./content/projects/**/*"],
+    "/projects/[slug]": ["./content/projects/**/*", "./public/projects/**/*"],
+    "/cv": ["./content/projects/**/*"],
+    // the profile is read by every page's foot; the share cards draw in these
+    // faces, the home card draws the hero's last drawing and a project's card its logo
+    "/**": ["./content/site/**/*", "./content/projects/**/*", "./lib/og/fonts/*.ttf", "./public/hero/avatar-4.webp"],
   },
   partialPrefetching: true,
   experimental: {

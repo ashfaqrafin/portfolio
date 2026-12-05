@@ -23,7 +23,10 @@ const FLIP_MS = 900;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const at = (s: number) => ({ "--d": `${s}s` }) as CSSProperties;
 
-export default function SketchBook({ projects }: { projects: ProjectData[] }) {
+/** what a sketchbook page needs: everything but the case study's text */
+export type SheetProject = Omit<ProjectData, "caseStudy">;
+
+export default function SketchBook({ projects }: { projects: SheetProject[] }) {
   const n = projects.length;
   const rootRef = useRef<HTMLElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -135,7 +138,7 @@ export default function SketchBook({ projects }: { projects: ProjectData[] }) {
                   if (role === "leaf" && e.target === e.currentTarget) finish();
                 }}
               >
-                <Page p={p} i={i} n={n} />
+                <ProjectSheet p={p} i={i} n={n} />
                 <div className="pj-back" aria-hidden="true" />
               </article>
             );
@@ -170,8 +173,12 @@ export default function SketchBook({ projects }: { projects: ProjectData[] }) {
 
 /* One page: a drafting sheet. A title block across the top (sheet, subject,
    year), the drawing on the left, and on the right the name, a line on what it
-   is, the notes with their points numbered, and a spec table. */
-function Page({ p, i, n }: { p: ProjectData; i: number; n: number }) {
+   is, the notes with their points numbered, and a spec table. When the
+   project's own page has more (a case study, photographs), the last word on
+   the sheet opens it. Also the cover of that page (`solo`). */
+export function ProjectSheet({ p, i, n, solo = false }: { p: SheetProject; i: number; n: number; solo?: boolean }) {
+  // the page's own heading on its own page; one of several in the pad
+  const Title = solo ? "h1" : "h3";
   return (
     <div className="pj-front">
       <header className="pj-block">
@@ -208,11 +215,11 @@ function Page({ p, i, n }: { p: ProjectData; i: number; n: number }) {
         </figure>
 
         <div className="pj-text" data-no-cut>
-          <h3 className="pj-title" id={`pj-${p.slug}-title`}>
+          <Title className="pj-title" id={`pj-${p.slug}-title`}>
             <span className="pj-w" style={at(0.45)}>
               {p.title}
             </span>
-          </h3>
+          </Title>
           <p className="pj-tagline pj-w" style={at(0.9)}>
             {p.tagline}
           </p>
@@ -269,6 +276,11 @@ function Page({ p, i, n }: { p: ProjectData; i: number; n: number }) {
                 </li>
               ))}
             </ul>
+          )}
+          {p.more && !solo && (
+            <a className="pj-more pj-w" style={at(2.7)} href={`/projects/${p.slug}`}>
+              <span className="stitch-in">Open the drafting file</span> <span aria-hidden="true">&rarr;</span>
+            </a>
           )}
         </div>
       </div>

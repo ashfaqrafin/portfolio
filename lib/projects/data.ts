@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { cacheLife, cacheTag } from "next/cache";
+import sharp from "sharp";
+import { parseCaseFile } from "./cases.ts";
 import { parseProjectFile, type Project } from "./file.ts";
 import { classifyLogo, type Logo } from "./logo.ts";
 
@@ -19,11 +21,45 @@ const DIR = path.join(process.cwd(), "content", "projects");
 
 /** an illustration: its image and its natural size */
 export type ProjectArt = { src: string; w: number; h: number };
-export type ProjectData = Project & { logo: Logo | null; art: ProjectArt | null };
+/** a photograph of the real thing, with its size (so the page doesn't shift as it loads) */
+export type ProjectPhoto = Project["photos"][number] & { w: number; h: number };
+export type ProjectData = Omit<Project, "photos"> & {
+  logo: Logo | null;
+  art: ProjectArt | null;
+  photos: ProjectPhoto[];
+  /** the case study (content/projects/cases/<slug>.md), when there is one and it isn't a draft */
+  caseStudy: string | null;
+  /** its own page has more than the sketchbook does: a case study, or photographs */
+  more: boolean;
+};
 
 /** a short hash of the drawing, so its image URL changes whenever the file does */
 export function artVersion(svg: string) {
   return createHash("sha256").update(svg).digest("hex").slice(0, 12);
+}
+
+/** the published case study for a project, or null */
+async function caseStudyOf(slug: string): Promise<string | null> {
+  let text: string;
+  try {
+    text = await readFile(path.join(DIR, "cases", `${slug}.md`), "utf8");
+  } catch {
+    return null;
+  }
+  const c = parseCaseFile(slug, text);
+  return c.draft ? null : c.body;
+}
+
+async function measure(photo: Project["photos"][number]): Promise<ProjectPhoto> {
+  const file = path.join(process.cwd(), "public", photo.src);
+  const meta = await sharp(file)
+    .metadata()
+    .catch(() => {
+      throw new Error(`[projects] photo ${photo.src} isn't in public/ (or isn't an image)`);
+    });
+  // a phone photo's EXIF orientation turns it a quarter: the browser shows it turned, so swap
+  const turned = (meta.orientation ?? 1) >= 5;
+  return { ...photo, w: (turned ? meta.height : meta.width) ?? 4, h: (turned ? meta.width : meta.height) ?? 3 };
 }
 
 export async function getProjects(): Promise<ProjectData[]> {
@@ -55,8 +91,18 @@ export async function getProjects(): Promise<ProjectData[]> {
           // a broken logo shouldn't take the page down: the page draws a blank frame
           else console.warn(`[projects] ${slug}.svg: nothing in it can be drawn`);
         }
-        return { ...project, logo, art };
+        const photos = await Promise.all(project.photos.map(measure));
+        const caseStudy = await caseStudyOf(slug);
+        return { ...project, logo, art, photos, caseStudy, more: !!caseStudy || photos.length > 0 };
       }),
   );
   return projects.filter((p) => !p.draft).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+}
+
+/** one project, and its neighbours in the sketchbook */
+export async function getProject(slug: string) {
+  const all = await getProjects();
+  const i = all.findIndex((p) => p.slug === slug);
+  if (i < 0) return null;
+  return { project: all[i], index: i, count: all.length, prev: all[i - 1] ?? null, next: all[i + 1] ?? null };
 }

@@ -1,0 +1,9 @@
+# Words from people you've worked with: pinned as notes under the projects on
+# the home page. Real quotes only, with their say-so. While this list is empty
+# nothing is shown. See docs/site.md.
+
+voices: []
+# voices:
+#   - quote: What they said, in their words.
+#     name: Their name
+#     role: Who they are to you (Professor, Microeconomics; Client; Teammate on Quorum)

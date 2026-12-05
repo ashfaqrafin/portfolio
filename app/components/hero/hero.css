@@ -92,10 +92,34 @@
   gap: 24px;
   min-height: clamp(62px, 7vw, 90px);
 }
-.hero-h1 {
+/* the headline and, under it, who I am in plain words */
+.hero-intro {
   /* takes what the readout leaves: the readout keeps its own width so a long
      stage title never wraps on tablets */
   flex: 1 1 0;
+  min-width: 0;
+}
+.hero-lede {
+  max-width: 62ch;
+  margin: 12px 0 0;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.45;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.hero-cv {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.72em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--thread);
+}
+.hero-cv::after {
+  content: " \2192";
+}
+.hero-h1 {
   min-width: 0;
   margin: 0;
   display: flex;
@@ -670,8 +694,12 @@
     gap: 14px;
     min-height: 0;
   }
-  .hero-h1 {
+  .hero-intro {
     flex: none;
+  }
+  .hero-lede {
+    margin-top: 10px;
+    font-size: 15px;
   }
   .hero-kicker {
     margin-bottom: 8px;
