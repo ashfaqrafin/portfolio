@@ -49,7 +49,7 @@ Tested with 107 articles (seven sheets): the end-to-end suite passes on that arc
 
 ## Writing
 
-- **In the studio** (works in production): sign in at `/studio`, write in Markdown, tick the explicit threads, choose Draft or Published, then save. Saving refreshes the board and the article page straight away.
+- **In the studio** (works in production): sign in at `/studio`, write in Markdown, tick the explicit threads, choose Draft or Published, then save. Saving refreshes the board and the article page straight away. The studio's list also has one-click **Publish** for a draft and **Unpublish** for a published piece (each asks first); nothing else about the article changes.
 - **By upload** (works in production): `/studio/import` takes up to 10 `.md` files at once. Frontmatter is optional:
   - The slug comes from the file name and the title from the first `# heading`.
   - The topic and status you pick on the form fill in anything missing; the status defaults to Draft so you can review first.
@@ -103,7 +103,7 @@ npm run test:rule        # the owner rule fails closed
 npm run test:unit        # graph, layout, quick read, schema
 npm run build
 npm start &              # a production build, in another shell:
-npm run test:e2e         # 73 checks: reading flow, board sheets, drafts, access, owner flow, references, images and Arrange, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
+npm run test:e2e         # 74 checks: reading flow, board sheets, drafts, access, owner flow, publishing from the list, references, images and Arrange, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
 ```
 
 `test:e2e` reads `AUTH_SECRET` and `OWNER_GITHUB_ID` from `.env.local` (or the environment) and mints fresh session cookies through `scripts/mint-session.mjs`. Set `BASE_URL` if the server isn't on port 3000, and `DATABASE_URL` when the server runs on Postgres.

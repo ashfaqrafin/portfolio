@@ -701,7 +701,8 @@ const ownerCtx = await browser.newContext({ viewport: { width: 1280, height: 100
 await ownerCtx.addCookies([{ name: COOKIE, value: tokens.owner, domain: host, path: "/", httpOnly: true, sameSite: "Lax" }]);
 const op = await ownerCtx.newPage();
 watch(op, "owner");
-op.on("dialog", (d) => d.accept());
+const acceptDialogs = (d) => d.accept();
+op.on("dialog", acceptDialogs);
 let saveRequest = null;
 op.on("request", (r) => {
   if (r.method() === "POST" && r.headers()["next-action"] && (r.postData() ?? "").includes(NEW_SLUG)) saveRequest = r;
@@ -988,6 +989,32 @@ await check("owner", "uploading a .md file creates a draft that stays private", 
   assert((await get(`/blog/${IMPORT_SLUG}`)).status === 404, "an imported draft is public");
 });
 
+await check("owner", "a draft is published from the list in one click (after a confirm), and taken back to draft", async () => {
+  const row = `tr[data-slug="${IMPORT_SLUG}"]`;
+  await op.goto(BASE + "/studio", { waitUntil: "networkidle" });
+  // cancelling the confirm changes nothing
+  op.off("dialog", acceptDialogs);
+  try {
+    op.once("dialog", (d) => d.dismiss());
+    await op.click(`${row} [data-testid="publish"]`);
+    await op.waitForTimeout(600);
+  } finally {
+    op.on("dialog", acceptDialogs);
+  }
+  assert((await get(`/blog/${IMPORT_SLUG}`)).status === 404, "published despite cancelling");
+
+  await Promise.all([op.waitForURL(/\/studio\?published=/, { timeout: 15_000 }), op.click(`${row} [data-testid="publish"]`)]);
+  assert(await op.$(`${row} .st-badge[data-status="published"]`), "not published in the list");
+  assert((await op.textContent(".st-toast"))?.includes(`Imported ${RUN}`), "no toast");
+  assert((await get(`/blog/${IMPORT_SLUG}`)).status === 200, "not public");
+  assert((await (await get("/blog")).text()).includes(`data-slug="${IMPORT_SLUG}"`), "no pin on the board");
+
+  await Promise.all([op.waitForURL(/\/studio\?unpublished=/, { timeout: 15_000 }), op.click(`${row} [data-testid="unpublish"]`)]);
+  assert(await op.$(`${row} .st-badge[data-status="draft"]`), "not a draft in the list");
+  assert((await get(`/blog/${IMPORT_SLUG}`)).status === 404, "still public");
+  assert(!(await (await get("/blog")).text()).includes(`data-slug="${IMPORT_SLUG}"`), "pin still on the board");
+});
+
 const IMPORT_CONTROL = `e2e-import-replay-control-${RUN}`;
 for (const [who, token, control] of [
   ["no cookie", null, false],
@@ -1041,7 +1068,13 @@ await check("owner", "a .md file with embedded images and links imports: images 
 });
 
 await check("owner", "the editor moves links into references, and shelf images go to a chosen gap and side by side", async () => {
-  await op.goto(BASE + "/studio/new", { waitUntil: "networkidle" });
+  // "load", not "networkidle" (see the delete check below), then wait for React
+  // to take over the editor: it tags the elements it hydrates
+  await op.goto(BASE + "/studio/new", { waitUntil: "load" });
+  await op.waitForFunction(() => {
+    const b = document.querySelector('[data-testid="move-links"]');
+    return !!b && Object.keys(b).some((k) => k.startsWith("__reactProps"));
+  });
   await op.fill("#f-body", "Text with [a link](https://example.org/a) here.\n\nMore text.\n\n## Further reading\n\n- [B](https://example.org/b) (Pub)\n");
   await op.click('[data-testid="move-links"]');
   const body = await op.inputValue("#f-body");

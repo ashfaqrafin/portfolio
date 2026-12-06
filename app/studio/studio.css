@@ -280,6 +280,12 @@
   text-decoration: underline dashed var(--thread) 1.5px;
   text-underline-offset: 5px;
 }
+/* a draft's one-click publish stands out from the other actions */
+.st-actions .st-publish {
+  font-weight: 700;
+  color: var(--burgundy);
+  text-decoration-style: solid;
+}
 
 /* editor */
 .st-editor {

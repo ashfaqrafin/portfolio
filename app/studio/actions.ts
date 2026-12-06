@@ -192,6 +192,23 @@ export async function importArticles(_prev: ImportState, formData: FormData): Pr
   return { results };
 }
 
+/** Publish a draft, or take a published piece back to draft, straight from the studio's list.
+    Nothing else about the article changes; the editor is still where its date and text are set. */
+export async function setArticleStatus(formData: FormData): Promise<void> {
+  await requireOwner();
+
+  const slug = slugSchema.safeParse(formData.get("slug"));
+  const status = z.enum(["draft", "published"]).safeParse(formData.get("status"));
+  if (!slug.success || !status.success) throw new Error("Invalid request");
+  const article = await store.get(slug.data, { includeDrafts: true });
+  if (!article) redirect("/studio");
+  if (article.status !== status.data) {
+    await store.upsert({ ...article, status: status.data });
+    refresh(slug.data);
+  }
+  redirect(`/studio?${status.data === "published" ? "published" : "unpublished"}=${slug.data}`);
+}
+
 export async function deleteArticle(formData: FormData): Promise<void> {
   await requireOwner();
 

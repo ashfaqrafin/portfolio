@@ -6,8 +6,9 @@ import { formatDate } from "@/lib/blog/format";
 import { buildGraph } from "@/lib/blog/graph";
 import { TOPIC_LABEL } from "@/lib/blog/topics";
 import { store } from "@/lib/store";
-import { deleteArticle } from "./actions";
+import { deleteArticle, setArticleStatus } from "./actions";
 import DeleteButton from "./DeleteButton";
+import StatusButton from "./StatusButton";
 
 async function Articles({ searchParams }: { searchParams: PageProps<"/studio">["searchParams"] }) {
   if (!(await isOwner())) redirect("/signin?callbackUrl=/studio"); // gate 2
@@ -18,7 +19,10 @@ async function Articles({ searchParams }: { searchParams: PageProps<"/studio">["
   const graph = buildGraph(published);
   const threads = new Map<string, number>();
   for (const e of graph.edges) for (const s of [e.from, e.to]) threads.set(s, (threads.get(s) ?? 0) + 1);
-  const saved = typeof sp.saved === "string" ? all.find((a) => a.slug === sp.saved) : undefined;
+  const find = (k: string) => (typeof sp[k] === "string" ? all.find((a) => a.slug === sp[k]) : undefined);
+  const saved = find("saved");
+  const nowLive = find("published");
+  const nowDraft = find("unpublished");
 
   return (
     <>
@@ -33,6 +37,16 @@ async function Articles({ searchParams }: { searchParams: PageProps<"/studio">["
           ) : (
             " as a draft"
           )}
+        </p>
+      )}
+      {nowLive && (
+        <p className="st-toast" role="status">
+          Published <strong>{nowLive.title}</strong> &middot; <a href={`/blog/${nowLive.slug}`}>see it live</a>
+        </p>
+      )}
+      {nowDraft && (
+        <p className="st-toast" role="status">
+          <strong>{nowDraft.title}</strong> is a draft again: it&rsquo;s off the site, and only you can see it.
         </p>
       )}
       {sp.deleted && (
@@ -79,6 +93,11 @@ async function Articles({ searchParams }: { searchParams: PageProps<"/studio">["
                 <td className="st-actions">
                   <a href={`/studio/${a.slug}`}>Edit</a>
                   {a.status === "published" && <a href={`/blog/${a.slug}`}>View</a>}
+                  <form action={setArticleStatus}>
+                    <input type="hidden" name="slug" value={a.slug} />
+                    <input type="hidden" name="status" value={a.status === "draft" ? "published" : "draft"} />
+                    <StatusButton title={a.title} to={a.status === "draft" ? "published" : "draft"} />
+                  </form>
                   <form action={deleteArticle}>
                     <input type="hidden" name="slug" value={a.slug} />
                     <DeleteButton title={a.title} />
