@@ -1,14 +1,15 @@
 import type { Topic } from "./types";
 
 /** Lane order on the board, top to bottom. Unified sits between the two sides it bridges;
-    geopolitics, a field of its own, takes the bottom lane. */
-export const TOPICS = ["tailoring", "fashion", "unified", "linux", "geopolitics"] as const satisfies readonly Topic[];
+    economics and geopolitics, neighbours that often thread together, take the bottom two. */
+export const TOPICS = ["tailoring", "fashion", "unified", "linux", "economics", "geopolitics"] as const satisfies readonly Topic[];
 
 export const TOPIC_LABEL: Record<Topic, string> = {
   tailoring: "Tailoring",
   fashion: "Fashion",
   unified: "Unified",
   linux: "Linux",
+  economics: "Economics",
   geopolitics: "Geopolitics",
 };
 
@@ -18,6 +19,7 @@ export const TOPIC_SKIN: Record<Topic, string> = {
   fashion: "hang-tag",
   unified: "stitched code card",
   linux: "terminal",
+  economics: "ledger page",
   geopolitics: "atlas page",
 };
 
@@ -27,6 +29,7 @@ export const TOPIC_ANNOT: Record<Topic, string> = {
   fashion: "the silhouette",
   unified: "both at once",
   linux: "the terminal",
+  economics: "the ledger",
   geopolitics: "the map",
 };
 

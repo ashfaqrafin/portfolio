@@ -6,6 +6,8 @@
   --burgundy: #4a0c18;
   --burgundy-deep: #4a0c18;
   --thread: #8c2f43;
+  /* the economics skin's rising line (pin, popup, article) */
+  --ledger-chart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 16' fill='none' stroke='%238c2f43' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1V14.5H27' stroke-width='1' opacity='.55'/%3E%3Cpath d='M3 12 8.5 8l4 2 6-5 6-2.5' stroke-width='1.6'/%3E%3Cpath d='M21.2 2l3.3.5-1.1 3.1' stroke-width='1.6'/%3E%3C/svg%3E");
   --thread-hi: #f2c4cb;
   --muted: #9b747a;
   --rail: rgba(140, 47, 67, 0.28);

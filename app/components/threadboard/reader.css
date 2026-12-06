@@ -421,6 +421,27 @@
   bottom: -46px;
 }
 
+/* economics: a ledger page */
+.tbr-sheet[data-topic="economics"] {
+  background:
+    linear-gradient(90deg, transparent 17px, rgba(140, 47, 67, 0.34) 0 18.5px, transparent 0 21px, rgba(140, 47, 67, 0.34) 0 22.5px, transparent 0),
+    repeating-linear-gradient(180deg, transparent 0 29px, rgba(140, 47, 67, 0.1) 0 30px),
+    var(--tbr-card);
+}
+.tbr-sheet[data-topic="economics"]::before {
+  border: 2px solid var(--ink);
+  border-top: 7px double var(--ink);
+}
+/* low on the right, like the compass: the top right corner is the close button's */
+.tbr-sheet[data-topic="economics"] .tbr-deco {
+  right: 24px;
+  bottom: 22px;
+  width: 50px;
+  height: 29px;
+  background: var(--ledger-chart) center / contain no-repeat;
+  opacity: 0.65;
+}
+
 /* geopolitics: an atlas page */
 .tbr-sheet[data-topic="geopolitics"] {
   background:
@@ -460,6 +481,7 @@
   color: var(--thread);
 }
 @media (max-width: 480px) {
+  .tbr-sheet[data-topic="economics"] .tbr-deco,
   .tbr-sheet[data-topic="geopolitics"] .tbr-deco {
     display: none;
   }

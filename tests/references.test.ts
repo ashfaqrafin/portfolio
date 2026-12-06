@@ -3,11 +3,25 @@ import { test } from "node:test";
 import { editFigure, joinBlocks, moveFigure, nudgeBlock, placeImages, splitBlocks } from "../lib/blog/blocks.ts";
 import { figureMarkdown, figuresOf, splitLayout, withLayout } from "../lib/blog/figures.ts";
 import { parseImport } from "../lib/blog/import.ts";
+import { LANES } from "../lib/blog/layout.ts";
+import { articleSchema } from "../lib/blog/schema.ts";
+import { TOPIC_ANNOT, TOPIC_LABEL, TOPIC_SKIN, TOPICS } from "../lib/blog/topics.ts";
 import { linksToCitations, numberByCitation, referencesFromItem, smartReferences, takeReferenceList } from "../lib/blog/refs.ts";
 
 /* Numbered references (lib/blog/refs.ts) and placed images (figures.ts, blocks.ts). */
 
 const defaults = { topic: "geopolitics", status: "draft", today: "2026-12-07" } as const;
+
+test("every topic has a lane, a label, a skin and a caption, and saves", () => {
+  assert.deepEqual([...LANES], [...TOPICS]);
+  assert.deepEqual(TOPICS.slice(-2), ["economics", "geopolitics"]);
+  for (const t of TOPICS) {
+    assert.ok(TOPIC_LABEL[t] && TOPIC_SKIN[t] && TOPIC_ANNOT[t], t);
+    const ok = articleSchema.safeParse({ slug: "s", title: "T", date: "2026-12-07", readMins: 2, topic: t, status: "draft", body: "" });
+    assert.ok(ok.success, t);
+  }
+  assert.equal(articleSchema.safeParse({ slug: "s", title: "T", date: "2026-12-07", readMins: 2, topic: "sports", status: "draft", body: "" }).success, false);
+});
 
 test("references are numbered by first citation; uncited ones follow in their order", () => {
   const r = numberByCitation("A[3](#src-3) b[1](#src-1) c[3](#src-3).", ["one", "two", "three", "four"]);

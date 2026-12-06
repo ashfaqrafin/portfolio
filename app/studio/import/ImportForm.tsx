@@ -21,7 +21,7 @@ const EXAMPLE = `---
 title: "Ricing my dotfiles, part 3"
 excerpt: "One line for the pin preview."
 date: 2026-11-02
-topic: linux            # tailoring | fashion | unified | linux | geopolitics
+topic: linux            # tailoring | fashion | unified | linux | economics | geopolitics
 tags: [dotfiles, terminal]
 status: draft           # or published
 connectsTo:

@@ -978,7 +978,7 @@ await check("owner", "uploading a .md file creates a draft that stays private", 
   await op.setInputFiles('input[type="file"][name="files"]', {
     name: `${IMPORT_SLUG}.md`,
     mimeType: "text/markdown",
-    buffer: Buffer.from(`---\ntopic: linux\ntags: [e2e]\n---\n# Imported ${RUN}\n\nFirst paragraph.\n\nSecond paragraph.\n`),
+    buffer: Buffer.from(`---\ntopic: economics\ntags: [e2e]\n---\n# Imported ${RUN}\n\nFirst paragraph.\n\nSecond paragraph.\n`),
   });
   await recordUploads();
   await op.click('button[type="submit"].st-primary');

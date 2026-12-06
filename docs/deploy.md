@@ -47,7 +47,7 @@ unset DATABASE_URL
 
 Running `db:seed` again later is safe: it skips articles that are already there.
 
-**Updating a site that's already live:** when a change adds a file to `db/migrations/`, run `npm run db:migrate` (session pooler URL, as above) *before* pushing the code. Migration `0005_sources_assets.sql` adds the articles' `sources` column and the `assets` table for studio images. Code that expects the column fails to read articles until the migration has run. Migration `0006_geopolitics_topic.sql` allows the geopolitics topic. The site reads fine without it, but saving or importing a geopolitics article fails until it has run.
+**Updating a site that's already live:** when a change adds a file to `db/migrations/`, run `npm run db:migrate` (session pooler URL, as above) *before* pushing the code. Migration `0005_sources_assets.sql` adds the articles' `sources` column and the `assets` table for studio images. Code that expects the column fails to read articles until the migration has run. Migrations `0006_geopolitics_topic.sql` and `0007_economics_topic.sql` allow the geopolitics and economics topics. The site reads fine without them, but saving or importing an article in either topic fails until they have run.
 
 ## 4. Create the GitHub sign-in app (production)
 

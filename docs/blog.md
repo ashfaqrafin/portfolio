@@ -20,9 +20,9 @@ Articles are pins on a thread board. Related pieces are tied together by threads
 
 ## Topics
 
-Five lanes, top to bottom: tailoring, fashion, unified, linux and geopolitics. Each has its own pin, popup and article skin; geopolitics is an atlas page (a map grid, a double neatline and a compass rose).
+Six lanes, top to bottom: tailoring, fashion, unified, linux, economics and geopolitics. Each has its own pin, popup and article skin. Economics is a ledger page (ruled lines, a double margin rule, a double rule at the top and a rising line); geopolitics is an atlas page (a map grid, a double neatline and a compass rose).
 
-Adding a topic touches `lib/blog/types.ts`, `topics.ts` (label, skin, sign-off), `layout.ts` (`LANES`), the skins in `threadboard.css`, `reader.css` and `article.css`, and a migration that widens the `topic` check on `articles` (as `0006_geopolitics_topic.sql` does).
+Adding a topic touches `lib/blog/types.ts`, `topics.ts` (label, skin, sign-off), `layout.ts` (`LANES`), the skins in `threadboard.css`, `reader.css` and `article.css`, and a migration that widens the `topic` check on `articles` (as `0006_geopolitics_topic.sql` and `0007_economics_topic.sql` do).
 
 ## How threads are decided
 
@@ -111,7 +111,7 @@ npm run test:e2e         # 73 checks: reading flow, board sheets, drafts, access
 ## Production (Vercel + Postgres)
 
 1. Create a Postgres database (Neon, Supabase or Vercel Postgres) and set `DATABASE_URL` (server-only).
-2. Create the tables and copy the Markdown articles into it (on a site that's already live, run `db:migrate` before deploying code that adds a migration, such as `0005_sources_assets.sql`, or before saving a geopolitics article, which needs `0006_geopolitics_topic.sql`):
+2. Create the tables and copy the Markdown articles into it (on a site that's already live, run `db:migrate` before deploying code that adds a migration, such as `0005_sources_assets.sql`, or before saving a geopolitics or economics article, which need `0006_geopolitics_topic.sql` and `0007_economics_topic.sql`):
    - `DATABASE_URL=... npm run db:migrate`
    - `DATABASE_URL=... npm run db:seed` (existing rows are kept; pass `-- --overwrite` to replace them)
 3. Set `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `OWNER_GITHUB_ID` and `DATABASE_URL` for **Production** only. Preview deployments get no owner variables.
