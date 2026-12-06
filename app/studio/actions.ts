@@ -7,6 +7,7 @@ import { signOut } from "@/auth";
 import { requireOwner } from "@/lib/auth/guard";
 import { ARTICLES_TAG } from "@/lib/blog/data";
 import { IMPORT_MAX_BYTES, IMPORT_MAX_FILES, parseImport } from "@/lib/blog/import";
+import { numberByCitation } from "@/lib/blog/refs";
 import { articleSchema, slugSchema } from "@/lib/blog/schema";
 import { isTopic } from "@/lib/blog/topics";
 import type { Article } from "@/lib/blog/types";
@@ -69,14 +70,14 @@ function readForm(fd: FormData, slug: string) {
   };
 }
 
-const SOURCE_FIELD: Record<string, string> = { title: "title", url: "link", by: "by", note: "note" };
+const SOURCE_FIELD: Record<string, string> = { title: "title", url: "link", by: "author or publisher", note: "note" };
 
-/** field errors, with a source's problem named by its number: "Source 2, link: a full http(s) link" */
+/** field errors, with a reference's problem named by its number: "Reference 2, link: a full http(s) link" */
 function fieldErrorsOf(error: z.ZodError): NonNullable<SaveState>["fieldErrors"] {
   const fe = z.flattenError(error).fieldErrors as NonNullable<NonNullable<SaveState>["fieldErrors"]>;
   const src = error.issues
     .filter((i) => i.path[0] === "sources")
-    .map((i) => (typeof i.path[1] === "number" ? `Source ${i.path[1] + 1}${i.path[2] ? `, ${SOURCE_FIELD[String(i.path[2])] ?? String(i.path[2])}` : ""}: ${i.message}` : i.message));
+    .map((i) => (typeof i.path[1] === "number" ? `Reference ${i.path[1] + 1}${i.path[2] ? `, ${SOURCE_FIELD[String(i.path[2])] ?? String(i.path[2])}` : ""}: ${i.message}` : i.message));
   return src.length ? { ...fe, sources: src } : fe;
 }
 
@@ -97,7 +98,9 @@ export async function saveArticle(_prev: SaveState, formData: FormData): Promise
   if (!parsed.success) {
     return { formError: "Some fields need another look.", fieldErrors: fieldErrorsOf(parsed.error) };
   }
-  const article = parsed.data as Article;
+  // references are numbered like a paper's: in the order the text first cites them
+  const numbered = numberByCitation(parsed.data.body, parsed.data.sources);
+  const article = { ...parsed.data, body: numbered.body, sources: numbered.items } as Article;
 
   const existing = await store.get(article.slug, { includeDrafts: true });
   if (editing && !existing) return { formError: "That article no longer exists." };
@@ -135,6 +138,7 @@ export async function importArticles(_prev: ImportState, formData: FormData): Pr
     topic: isTopic(topicRaw) ? topicRaw : "unified",
     status: formData.get("status") === "published" ? "published" : "draft",
     today: new Date().toISOString().slice(0, 10),
+    references: formData.get("refs") === "on",
   } as const;
   const overwrite = formData.get("overwrite") === "on";
 
@@ -160,7 +164,11 @@ export async function importArticles(_prev: ImportState, formData: FormData): Pr
       continue;
     }
     inBatch.add(parsed.article.slug);
-    ready.push({ file: f.name, article: parsed.article, note: parsed.ignored.length ? `Ignored: ${parsed.ignored.join(", ")}` : undefined });
+    const notes = [
+      parsed.movedLinks ? `${parsed.movedLinks} link${parsed.movedLinks === 1 ? "" : "s"} moved into numbered references` : "",
+      parsed.ignored.length ? `Ignored: ${parsed.ignored.join(", ")}` : "",
+    ].filter(Boolean);
+    ready.push({ file: f.name, article: parsed.article, note: notes.join(" · ") || undefined });
   }
 
   // threads may point at existing articles or at other files in this upload, never at themselves

@@ -25,7 +25,7 @@ test("sources: http(s) links only, a title required, empty extras dropped", () =
     [{ title: "x", url: "not a link" }],
     [{ title: "", url: "https://example.org" }],
     [{ title: "x", extra: 1 }],
-    Array.from({ length: 41 }, (_, i) => ({ title: `s${i}` })),
+    Array.from({ length: 101 }, (_, i) => ({ title: `s${i}` })),
   ]) {
     assert.equal(articleSchema.safeParse({ ...base, sources: bad }).success, false, JSON.stringify(bad).slice(0, 60));
   }
@@ -83,7 +83,7 @@ test("download: a reader's Markdown file with absolute links and numbered source
       title: "Seams",
       excerpt: "On seams.",
       tags: ["sewing", "hand tools"],
-      body: `Intro[1](#src-1).\n\n<!--more-->\n\n![Seam](/media/0123456789abcdef-10x10.webp "A seam")\n\nSee [the other](/blog/other) and [far](https://x.example/a).`,
+      body: `Intro[1](#src-1).\n\n<!--more-->\n\n![Seam](/media/0123456789abcdef-10x10.webp "A seam")\n\n![Edge](/media/0123456789abcdef-10x10.webp#left)\n\nSee [the other](/blog/other) and [far](https://x.example/a).`,
       sources: [{ title: "Book [2e]", url: "https://example.org/b", by: "Author", note: "ch. 3" }, { title: "Talk" }],
     }),
     "https://site.example",
@@ -96,7 +96,8 @@ test("download: a reader's Markdown file with absolute links and numbered source
   assert.ok(md.includes("](https://site.example/media/0123456789abcdef-10x10.webp \"A seam\")"));
   assert.ok(md.includes("[the other](https://site.example/blog/other)"));
   assert.ok(md.includes("[far](https://x.example/a)"));
-  assert.ok(md.includes("## Sources\n\n1. [Book \\[2e\\]](https://example.org/b) — Author. ch. 3\n2. *Talk*"));
+  assert.ok(md.includes("![Edge](https://site.example/media/0123456789abcdef-10x10.webp)"), "an image's placement is dropped");
+  assert.ok(md.includes("## References\n\n1. [Book \\[2e\\]](https://example.org/b) — Author. ch. 3\n2. *Talk*"));
   assert.ok(md.trimEnd().endsWith("#sewing #hand-tools"));
 });
 

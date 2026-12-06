@@ -757,7 +757,7 @@ await check("owner", "the thread preview lists a ticked connection", async () =>
 });
 
 let mediaUrl = null;
-await check("owner", "an uploaded image goes on the shelf and into the body, and a source is cited", async () => {
+await check("owner", "an uploaded image goes on the shelf and into the body, and references are numbered as cited", async () => {
   await op.setInputFiles('[data-testid="asset-input"]', { name: `${IMG_NAME}.png`, mimeType: "image/png", buffer: await noisePng() });
   await op.waitForFunction((n) => [...document.querySelectorAll(".st-asset-name")].some((e) => e.textContent === n), IMG_NAME, { timeout: 15_000 });
   const id = await op.$$eval(".st-asset", (els, n) => els.find((e) => e.querySelector(".st-asset-name")?.textContent === n)?.dataset.id ?? null, IMG_NAME);
@@ -766,20 +766,37 @@ await check("owner", "an uploaded image goes on the shelf and into the body, and
   await op.fill(`.st-asset[data-id="${id}"] .st-asset-cap`, "A test caption");
   await op.click(`.st-asset[data-id="${id}"] .st-chip-strong`);
 
-  await op.click('button:has-text("+ Add a source")');
-  await op.fill('[data-testid="source-row"] input[name="source-title"]', "E2E source");
-  await op.fill('[data-testid="source-row"] input[name="source-url"]', "https://example.org/e2e");
-  await op.$eval("#f-body", (el) => {
-    const i = el.value.indexOf("of the test.") + "of the test.".length;
-    el.focus();
-    el.setSelectionRange(i, i);
-  });
-  await op.click('[data-testid="source-row"] button:has-text("cite")');
+  const rows = op.locator('[data-testid="source-row"]');
+  await op.click('button:has-text("+ Add a reference")');
+  await rows.nth(0).locator('input[name="source-title"]').fill("E2E source");
+  await rows.nth(0).locator('input[name="source-url"]').fill("https://example.org/e2e");
+  await op.click('button:has-text("+ Add a reference")');
+  await rows.nth(1).locator('input[name="source-title"]').fill("E2E later");
+  await rows.nth(1).locator('input[name="source-url"]').fill("https://example.org/later");
+  const caretAfter = (text) =>
+    op.$eval(
+      "#f-body",
+      (el, t) => {
+        const i = el.value.indexOf(t) + t.length;
+        el.focus();
+        el.setSelectionRange(i, i);
+      },
+      text,
+    );
+  // the second reference cited first becomes [1]; citing the other earlier in the text swaps them back
+  await caretAfter("Second paragraph.");
+  await rows.nth(1).locator('button:has-text("cite")').click();
+  let body = await op.inputValue("#f-body");
+  assert(body.includes("Second paragraph.[1](#src-1)"), `not renumbered as cited: ${JSON.stringify(body.slice(0, 90))}`);
+  assert((await rows.nth(0).locator(".st-src-sum").textContent()) === "E2E later", "the first-cited reference isn't first");
+  await caretAfter("of the test.");
+  await rows.nth(1).locator('button:has-text("cite")').click();
 
-  const body = await op.inputValue("#f-body");
-  assert(body.includes("First paragraph of the test.[1](#src-1)\n"), `no citation at the caret: ${JSON.stringify(body.slice(0, 80))}`);
+  body = await op.inputValue("#f-body");
+  assert(body.includes("First paragraph of the test.[1](#src-1)\n") && body.includes("Second paragraph.[2](#src-2)"), `no citations in order: ${JSON.stringify(body.slice(0, 90))}`);
   assert(body.includes(`![${IMG_NAME}](${mediaUrl} "A test caption")`), `no image in the body: ${JSON.stringify(body.slice(-120))}`);
-  assert((await op.textContent('[data-testid="source-row"] .st-src-count')) === "cited 1×", "the source doesn't count its citation");
+  assert((await rows.nth(0).locator(".st-src-sum").textContent()) === "E2E source", "references not in citation order");
+  assert((await rows.nth(0).locator(".st-src-count").textContent()) === "cited 1×", "the reference doesn't count its citation");
 
   await op.click('button[role="tab"]:has-text("Preview")');
   await op.waitForSelector('.st-preview .md-cite a[href="#src-1"]', { timeout: 5000 });
@@ -788,11 +805,27 @@ await check("owner", "an uploaded image goes on the shelf and into the body, and
   await op.click('button[role="tab"]:has-text("Write")');
 });
 
+await check("owner", "Arrange: an image is set to the right and dragged to another gap; the words stay", async () => {
+  await op.click('button[role="tab"]:has-text("Arrange")');
+  const fig = op.locator('[data-testid="arrange-figure"]');
+  assert((await fig.count()) === 1, `figures: ${await fig.count()}`);
+  await fig.locator("select").selectOption("right");
+  let body = await op.inputValue("#f-body");
+  assert(body.includes(`(${mediaUrl}#right "A test caption")`), `no placement: ${JSON.stringify(body.slice(-120))}`);
+  const words = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+  const before = words(body);
+  await fig.dragTo(op.locator(".st-ar-slot").nth(1));
+  body = await op.inputValue("#f-body");
+  assert(body.split("\n\n")[1].startsWith(`![${IMG_NAME}](${mediaUrl}#right`), `not moved: ${JSON.stringify(body.slice(0, 160))}`);
+  assert(words(body) === before, "the words changed");
+  await op.click('button[role="tab"]:has-text("Write")');
+});
+
 await check("owner", "the editor downloads the article as it stands, as a file the importer reads", async () => {
   const [dl] = await Promise.all([op.waitForEvent("download", { timeout: 10_000 }), op.click("button.st-download")]);
   assert(dl.suggestedFilename() === `${NEW_SLUG}.md`, `file name ${dl.suggestedFilename()}`);
   const text = readFileSync(await dl.path(), "utf8");
-  for (const want of [`title: E2E thread test ${RUN}`, "status: published", "sources:", "url: https://example.org/e2e", `(${mediaUrl} "A test caption")`]) {
+  for (const want of [`title: E2E thread test ${RUN}`, "status: published", "sources:", "url: https://example.org/e2e", `(${mediaUrl}#right "A test caption")`]) {
     assert(text.includes(want), `missing ${want}`);
   }
 });
@@ -806,11 +839,15 @@ await check("owner", "saving publishes the article and its pin appears on the bo
   assert(art.status === 200, `article page ${art.status}`);
 });
 
-await check("article", "the page shows the image, the sources, and a citation that points at one", async () => {
+await check("article", "the page shows the image where it was put, the citations, and the references on their own sheet", async () => {
   const html = await (await get(`/blog/${NEW_SLUG}`)).text();
-  assert(html.includes('id="src-1"') && html.includes('href="https://example.org/e2e"'), "no source 1");
-  assert(/class="md-cite"><a href="#src-1"/.test(html), "no citation");
-  assert(new RegExp(`<img src="${mediaUrl}"[^>]*width="64"[^>]*height="48"`).test(html), "no image with its size");
+  assert(html.includes('id="src-1"') && html.includes('href="https://example.org/e2e"'), "no reference 1");
+  assert(/class="md-cite"><a href="#src-1" id="cite-1"[^>]*title="E2E source"/.test(html), "no citation with its anchor and name");
+  assert(html.includes('href="#cite-1"') && html.includes('href="#cite-2"'), "no links back to the citations");
+  const refs = html.indexOf('id="srcs-h"');
+  assert(refs > html.indexOf("</article>") && /class="srcs sheet art-refs"/.test(html), "the references aren't on their own sheet after the article");
+  assert(html.includes("example.org/later</a>"), "the reference's link isn't spelled out");
+  assert(new RegExp(`<span class="md-fig" data-layout="right"><img src="${mediaUrl}"[^>]*width="64"[^>]*height="48"`).test(html), "no placed image with its size");
   assert(html.includes("A test caption"), "no caption");
   const img = await get(mediaUrl);
   assert(img.status === 200 && img.headers.get("content-type") === "image/webp", `image ${img.status} ${img.headers.get("content-type")}`);
@@ -827,7 +864,7 @@ await check("article", "it downloads as Markdown and prints as just the article;
   assert((res.headers.get("content-disposition") ?? "").includes(`attachment; filename="${NEW_SLUG}.md"`), "not an attachment");
   const md = await res.text();
   assert(md.startsWith(`# E2E thread test ${RUN}\n`), md.slice(0, 60));
-  assert(md.includes("## Sources\n\n1. [E2E source](https://example.org/e2e)"), "no sources list");
+  assert(md.includes("## References\n\n1. [E2E source](https://example.org/e2e)\n2. [E2E later](https://example.org/later)"), "no references list");
   assert(md.includes(`](${BASE}${mediaUrl} "A test caption")`), "image link not absolute");
   assert(md.includes("of the test.[1]") && !md.includes("#src-1"), "citation not plain");
   assert((await get(`/blog/${draft.slug}/download`)).status === 404, "a draft downloads");
@@ -839,7 +876,7 @@ await check("article", "it downloads as Markdown and prints as just the article;
   assert(await p.$(".art-tools button"), "no PDF button");
   await p.emulateMedia({ media: "print" });
   const hidden = await p.$$eval(".site-masthead, .art-top, .art-threads, .art-pager, .foot", (els) => els.map((e) => getComputedStyle(e).display));
-  const shown = await p.$$eval(".art-head, .art-body, .art-sources", (els) => els.map((e) => getComputedStyle(e).display));
+  const shown = await p.$$eval(".art-head, .art-body, .art-refs", (els) => els.map((e) => getComputedStyle(e).display));
   await p.close();
   assert(hidden.length >= 4 && hidden.every((d) => d === "none"), `on paper: ${hidden}`);
   assert(shown.length === 3 && shown.every((d) => d !== "none"), `missing on paper: ${shown}`);
@@ -977,22 +1014,54 @@ for (const [who, token, control] of [
 
 const EMBED_SLUG = `e2e-embedded-${RUN}`;
 let embeddedId = null;
-await check("owner", "a .md file with images embedded in it imports, its images moved to the image shelf", async () => {
+await check("owner", "a .md file with embedded images and links imports: images to the shelf, links to numbered references", async () => {
   const png = (await noisePng()).toString("base64");
   await op.goto(BASE + "/studio/import", { waitUntil: "networkidle" });
   await op.setInputFiles('input[type="file"][name="files"]', {
     name: `${EMBED_SLUG}.md`,
     mimeType: "text/markdown",
-    buffer: Buffer.from(`# Embedded ${RUN}\n\nFirst paragraph.\n\n![A noisy picture](data:image/png;base64,${png} "Noise")\n\nSecond paragraph.\n`),
+    buffer: Buffer.from(
+      `---\ntopic: geopolitics\n---\n# Embedded ${RUN}\n\nFirst paragraph cites [a report](https://example.org/report).\n\n![A noisy picture](data:image/png;base64,${png} "Noise")\n\nSecond paragraph.\n\n## Sources\n\n- [A paper](https://example.org/paper) (A Journal)\n`,
+    ),
   });
+  assert(await op.isChecked('[data-testid="import-refs"]'), "turning links into references isn't the default");
   await op.click('button[type="submit"].st-primary');
   await op.waitForSelector(`tr[data-slug="${EMBED_SLUG}"][data-outcome="created"] [data-testid="moved-images"]`, { timeout: 20_000 });
+  const msg = await op.textContent(`tr[data-slug="${EMBED_SLUG}"] .st-result-msg`);
+  assert(msg?.includes("2 links moved into numbered references"), `result: ${msg}`);
   const html = await (await get(`/studio/${EMBED_SLUG}`, tokens.owner)).text();
+  assert(html.includes("First paragraph cites a report[1](#src-1).") && !html.includes("## Sources"), "the links weren't moved out of the text");
+  assert(html.includes('value="https://example.org/report"') && html.includes('value="A Journal"'), "the references weren't kept");
+  assert(/<option value="geopolitics" selected=""/.test(html), "not in the geopolitics lane");
   const m = html.match(/\/media\/([a-f0-9]{16}-64x48)\.webp/);
   assert(m, "no /media link in the imported body");
   assert(!html.includes(png.slice(0, 60)), "the body still holds the image data");
   embeddedId = m[1];
   assert((await get(`/media/${embeddedId}.webp`)).status === 200, "the image isn't served");
+});
+
+await check("owner", "the editor moves links into references, and shelf images go to a chosen gap and side by side", async () => {
+  await op.goto(BASE + "/studio/new", { waitUntil: "networkidle" });
+  await op.fill("#f-body", "Text with [a link](https://example.org/a) here.\n\nMore text.\n\n## Further reading\n\n- [B](https://example.org/b) (Pub)\n");
+  await op.click('[data-testid="move-links"]');
+  const body = await op.inputValue("#f-body");
+  assert(body === "Text with a link[1](#src-1) here.\n\nMore text.\n", JSON.stringify(body));
+  const rows = op.locator('[data-testid="source-row"]');
+  assert((await rows.count()) === 2, `rows: ${await rows.count()}`);
+  assert((await rows.nth(1).locator(".st-src-sub").textContent()) === "Pub · example.org", "publisher and site not shown");
+  assert((await op.textContent('[data-testid="move-links-note"]'))?.startsWith("2 links moved"), "no note");
+
+  await op.click('button[role="tab"]:has-text("Arrange")');
+  const asset = op.locator(".st-asset").first();
+  await asset.locator(".st-chip-strong").click();
+  await op.locator(".st-ar-place").nth(1).click();
+  let blocks = (await op.inputValue("#f-body")).split("\n\n");
+  assert(blocks.length === 3 && blocks[0] === "Text with a link[1](#src-1) here." && blocks[1].startsWith("![") && blocks[2] === "More text.\n", JSON.stringify(blocks));
+  // picked up by its picture (in the middle of the card is the caption box)
+  await asset.dragTo(op.locator(".st-ar-row").first(), { sourcePosition: { x: 40, y: 40 } });
+  blocks = (await op.inputValue("#f-body")).split("\n\n");
+  assert(blocks.length === 3 && /^!\[[^\]]*\]\([^)]+\)\n!\[/.test(blocks[1]), `not side by side: ${JSON.stringify(blocks[1])}`);
+  assert((await op.locator('[data-testid="arrange-figure"]').count()) === 2, "two figures expected in Arrange");
 });
 
 await check("owner", "deleting removes the article and its pin", async () => {

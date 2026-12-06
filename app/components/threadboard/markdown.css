@@ -232,6 +232,57 @@
 .md p:has(> .md-fig + .md-fig) .md-fig img {
   width: 100%;
 }
+
+/* where a figure sits (lib/blog/figures.ts): the link's #fragment */
+.md {
+  display: flow-root; /* holds its floats */
+}
+.md :is(h1, h2, h3, h4, hr, pre, table, blockquote, .md-code, .md-table) {
+  clear: both;
+}
+.md-fig[data-layout="left"],
+.md-fig[data-layout="right"] {
+  width: min(44%, 330px);
+  margin: 0.35em 0 0.7em;
+}
+.md-fig[data-layout="left"] {
+  float: left;
+  margin-right: 1.3em;
+}
+.md-fig[data-layout="right"] {
+  float: right;
+  margin-left: 1.3em;
+}
+.md-fig[data-layout="left"] img,
+.md-fig[data-layout="right"] img,
+.md-fig[data-layout="wide"] img {
+  width: 100%;
+}
+.md-fig[data-layout="left"] .md-figcap,
+.md-fig[data-layout="right"] .md-figcap {
+  font-size: 1.05em;
+}
+.md-fig[data-layout="small"] img {
+  max-width: min(100%, 300px);
+}
+/* a figure alone in its paragraph doesn't leave the paragraph's empty margins behind */
+.md p:has(> .md-fig[data-layout="left"]:only-child, > .md-fig[data-layout="right"]:only-child) {
+  margin: 0;
+}
+/* in a row side by side, a figure keeps to its cell */
+.md p:has(> .md-fig + .md-fig) > .md-fig {
+  float: none;
+  width: auto;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .md-fig[data-layout="left"],
+  .md-fig[data-layout="right"] {
+    float: none;
+    width: auto;
+    margin: 0 0 1em;
+  }
+}
 /* citations: [n] pointing at the numbered sources under the article */
 .md-cite {
   margin-left: 0.08em;
@@ -243,6 +294,14 @@
 .md .md-cite a {
   color: var(--thread);
   text-decoration: none;
+  scroll-margin-top: 30vh;
+}
+/* back from the reference list: the citation it came from is marked */
+.md .md-cite a:target {
+  background: var(--note);
+  outline: 1.4px dashed var(--thread);
+  outline-offset: 1px;
+  border-radius: 2px;
 }
 .md .md-cite a:hover,
 .md .md-cite a:focus-visible {

@@ -5,7 +5,7 @@ import type { ArticleMeta, Edge, Topic } from "./types";
    A seeded RNG and a fixed number of settling steps mean the server and the
    browser compute the same positions; everything is rounded to whole pixels. */
 
-export const LANES: readonly Topic[] = ["tailoring", "fashion", "unified", "linux"];
+export const LANES: readonly Topic[] = ["tailoring", "fashion", "unified", "linux", "geopolitics"];
 export const LANE_GAP = 176;
 export const PIN = { w: 196, h: 112 } as const;
 export const PIN_FEATURED = { w: 226, h: 126 } as const;

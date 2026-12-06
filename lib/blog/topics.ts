@@ -1,13 +1,15 @@
 import type { Topic } from "./types";
 
-/** Lane order on the board, top to bottom. Unified sits between the two sides it bridges. */
-export const TOPICS = ["tailoring", "fashion", "unified", "linux"] as const satisfies readonly Topic[];
+/** Lane order on the board, top to bottom. Unified sits between the two sides it bridges;
+    geopolitics, a field of its own, takes the bottom lane. */
+export const TOPICS = ["tailoring", "fashion", "unified", "linux", "geopolitics"] as const satisfies readonly Topic[];
 
 export const TOPIC_LABEL: Record<Topic, string> = {
   tailoring: "Tailoring",
   fashion: "Fashion",
   unified: "Unified",
   linux: "Linux",
+  geopolitics: "Geopolitics",
 };
 
 /** The note style each topic's pin wears (borrowed from the hero's thought notes). */
@@ -16,6 +18,7 @@ export const TOPIC_SKIN: Record<Topic, string> = {
   fashion: "hang-tag",
   unified: "stitched code card",
   linux: "terminal",
+  geopolitics: "atlas page",
 };
 
 /** Hand-written lane captions. */
@@ -24,6 +27,7 @@ export const TOPIC_ANNOT: Record<Topic, string> = {
   fashion: "the silhouette",
   unified: "both at once",
   linux: "the terminal",
+  geopolitics: "the map",
 };
 
 export function isTopic(v: unknown): v is Topic {

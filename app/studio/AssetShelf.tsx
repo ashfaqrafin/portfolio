@@ -3,11 +3,14 @@
 import { useId, useRef, useState } from "react";
 import { ASSET_TYPES } from "@/lib/assets/limits";
 import { imageMarkdown } from "@/lib/blog/cites";
+import { LAYOUT_LABEL, LAYOUTS, withLayout, type Layout } from "@/lib/blog/figures";
+import { SHELF_TYPE } from "./Arrange";
 import { deleteImage, isImageFile, type ShelfAsset } from "./upload";
 
 /* Images for the article: upload (or drop) them here or straight onto the
-   body, then insert one at the caret. Every image uploaded in the studio is
-   on the shelf, for any article; the ones this piece shows come first. */
+   body, then put one in the text: Insert (at the caret, or in Arrange on a
+   gap you pick), or drag it to the spot. Every image uploaded in the studio
+   is on the shelf, for any article; the ones this piece shows come first. */
 
 const SHOW = 9;
 
@@ -22,6 +25,7 @@ export default function AssetShelf({
   onInsert,
   onDeleted,
   onError,
+  arranging = false,
 }: {
   assets: ShelfAsset[];
   body: string;
@@ -31,6 +35,8 @@ export default function AssetShelf({
   onInsert: (markdown: string) => void;
   onDeleted: (id: string) => void;
   onError: (message: string) => void;
+  /** the body is in Arrange: Insert picks the image, and a gap places it */
+  arranging?: boolean;
 }) {
   const inputId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -38,11 +44,12 @@ export default function AssetShelf({
   const [all, setAll] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [captions, setCaptions] = useState<Record<string, string>>({});
+  const [layout, setLayout] = useState<Layout>("");
 
   const used = (a: ShelfAsset) => body.includes(a.id);
   const sorted = [...assets].sort((a, b) => Number(used(b)) - Number(used(a)));
   const shown = all ? sorted : sorted.slice(0, SHOW);
-  const md = (a: ShelfAsset) => imageMarkdown(a.name, a.url, captions[a.id]);
+  const md = (a: ShelfAsset) => imageMarkdown(a.name, withLayout(a.url, layout), captions[a.id]);
 
   const remove = async (a: ShelfAsset) => {
     if (used(a)) {
@@ -119,12 +126,39 @@ export default function AssetShelf({
         </p>
       )}
 
+      {assets.length > 0 && (
+        <div className="st-field st-shelf-place">
+          <label htmlFor={`${inputId}-layout`}>Place as</label>
+          <select id={`${inputId}-layout`} className="st-input" value={layout} onChange={(e) => setLayout(e.target.value as Layout)} data-testid="shelf-layout">
+            {LAYOUTS.map((l) => (
+              <option key={l} value={l}>
+                {LAYOUT_LABEL[l]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       {assets.length > 0 ? (
         <ul className="st-assets">
           {shown.map((a) => (
-            <li key={a.id} className="st-asset" data-id={a.id} data-used={used(a) ? "" : undefined}>
+            <li
+              key={a.id}
+              className="st-asset"
+              data-id={a.id}
+              data-used={used(a) ? "" : undefined}
+              draggable
+              title="Drag into the text, or onto a gap in Arrange"
+              onDragStart={(e) => {
+                // the text box takes text/plain where it's dropped, as a paragraph of its own; Arrange reads its own type
+                e.dataTransfer.clearData();
+                e.dataTransfer.setData("text/plain", `\n\n${md(a)}\n\n`);
+                e.dataTransfer.setData(SHELF_TYPE, md(a));
+                e.dataTransfer.effectAllowed = "copy";
+              }}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={a.url} alt="" width={a.width} height={a.height} loading="lazy" decoding="async" />
+              <img src={a.url} alt="" width={a.width} height={a.height} loading="lazy" decoding="async" draggable={false} />
               <div className="st-asset-info">
                 <span className="st-asset-name" title={a.name}>
                   {a.name}
@@ -142,8 +176,13 @@ export default function AssetShelf({
                   aria-label={`Caption for ${a.name}`}
                 />
                 <span className="st-asset-actions">
-                  <button type="button" className="st-chip st-chip-strong" onClick={() => onInsert(md(a))}>
-                    Insert
+                  <button
+                    type="button"
+                    className="st-chip st-chip-strong"
+                    onClick={() => onInsert(md(a))}
+                    title={arranging ? "Then choose a gap in the text" : "At the caret in the text"}
+                  >
+                    {arranging ? "Place…" : "Insert"}
                   </button>
                   <button type="button" className="st-chip" onClick={() => copy(a)}>
                     {copied === a.id ? "Copied" : "Copy"}
@@ -165,7 +204,9 @@ export default function AssetShelf({
         </button>
       )}
       <p className="st-hint st-shelf-tip">
-        Two images on one line of text sit side by side. The text in quotes after a link, <code>![alt](link &quot;caption&quot;)</code>, is the caption.
+        Drag an image into the text to put it there. <strong>Arrange</strong> (above the text) moves images between paragraphs and sets how each
+        sits: wide, small, or left or right with the text wrapping round. Two images in one paragraph sit side by side; the text in quotes,{" "}
+        <code>![alt](link &quot;caption&quot;)</code>, is the caption.
       </p>
     </section>
   );

@@ -33,7 +33,8 @@ export default async function QuickReadPage({ params }: PageProps<"/blog/[slug]"
       relations={relations.slice(0, 5)}
       isWhole={quickIsWhole(article.body)}
     >
-      <Markdown source={quickRead(article.body)} />
+      {/* the references are on the full page: a [n] goes there */}
+      <Markdown source={quickRead(article.body)} references={article.sources} citeHref={`/blog/${article.slug}`} />
     </QuickModal>
   );
 }

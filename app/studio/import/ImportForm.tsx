@@ -21,7 +21,7 @@ const EXAMPLE = `---
 title: "Ricing my dotfiles, part 3"
 excerpt: "One line for the pin preview."
 date: 2026-11-02
-topic: linux            # tailoring | fashion | unified | linux
+topic: linux            # tailoring | fashion | unified | linux | geopolitics
 tags: [dotfiles, terminal]
 status: draft           # or published
 connectsTo:
@@ -178,6 +178,16 @@ export default function ImportForm() {
           </div>
         </div>
 
+        <div className="st-field st-check">
+          <label>
+            <input type="checkbox" name="refs" defaultChecked data-testid="import-refs" /> Turn links into numbered references{" "}
+            <span className="st-hint">
+              a closing &ldquo;Sources&rdquo; or &ldquo;Further reading&rdquo; list, and links in the text, move to the article&rsquo;s reference list; the
+              text keeps a [n]
+            </span>
+          </label>
+        </div>
+
         {problem && (
           <p className="st-alert" role="alert">
             {problem}
@@ -256,8 +266,9 @@ export default function ImportForm() {
         <summary>What a file can contain</summary>
         <p className="st-hint">
           Everything above the body is optional. Without a title, the first <code># heading</code> is used; without a slug, the file name. Images
-          embedded in the file (as Google Docs and others export them) are uploaded to the image shelf and linked. Sources can be a{" "}
-          <code>sources:</code> list of links or <code>title</code>/<code>url</code>/<code>by</code>/<code>note</code> entries.
+          embedded in the file (as Google Docs and others export them) are uploaded to the image shelf and linked. References can be a{" "}
+          <code>sources:</code> list of links or <code>title</code>/<code>url</code>/<code>by</code>/<code>note</code> entries, or come from the
+          file&rsquo;s own &ldquo;Sources&rdquo; list and links. They&rsquo;re numbered in the order the text first cites them.
         </p>
         <pre>{EXAMPLE}</pre>
       </details>

@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useActionState, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Asset } from "@/lib/assets/types";
-import { afterRemoval, afterSwap, citation, imageMarkdown, renumberCites, splice } from "@/lib/blog/cites";
+import { placeImages } from "@/lib/blog/blocks";
+import { afterRemoval, citation, imageMarkdown, renumberCites, splice } from "@/lib/blog/cites";
 import { formatDate } from "@/lib/blog/format";
 import { buildGraph, REL_LABEL, relationsOf } from "@/lib/blog/graph";
 import { quickRead, suggestReadMins, wordCount } from "@/lib/blog/quickread";
+import { numberByCitation, smartReferences } from "@/lib/blog/refs";
+import { SOURCES_MAX } from "@/lib/blog/schema";
 import { slugify } from "@/lib/blog/slug";
 import { TOPIC_LABEL, TOPIC_SKIN, TOPICS } from "@/lib/blog/topics";
 import type { Article, ArticleMeta, Source, ThreadKind, Topic } from "@/lib/blog/types";
@@ -14,6 +17,7 @@ import { serializeArticle } from "@/lib/store/markdown-file";
 import SourceList from "../components/blog/SourceList";
 import Markdown from "../components/threadboard/Markdown";
 import { saveArticle, type SaveState } from "./actions";
+import Arrange from "./Arrange";
 import AssetShelf from "./AssetShelf";
 import SourcesField, { type SourceRow } from "./SourcesField";
 import { isImageFile, uploadImage, withUrl, type ShelfAsset } from "./upload";
@@ -66,7 +70,10 @@ export default function Editor({
   const [links, setLinks] = useState<Record<string, { kind: ThreadKind; note: string }>>(() =>
     Object.fromEntries(initial.connectsTo.map((c) => [c.slug, { kind: c.kind, note: c.note ?? "" }])),
   );
-  const [tab, setTab] = useState<"write" | "preview">("write");
+  const [tab, setTab] = useState<"write" | "arrange" | "preview">("write");
+  /** a shelf image chosen in Arrange, waiting for a gap */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [refsNote, setRefsNote] = useState<string | null>(null);
   const [sources, setSources] = useState<SourceRow[]>(() => initial.sources.map(toRow));
   const [assets, setAssets] = useState<ShelfAsset[]>(() => initialAssets.map(withUrl));
   const [uploading, setUploading] = useState(0);
@@ -121,12 +128,15 @@ export default function Editor({
 
   /* ── images ── */
   const uploadSeq = useRef(0);
-  const upload = (files: File[], into: "body" | "shelf") => {
+  /** upload to the shelf; into the text at the caret, or at a gap in Arrange, a placeholder holds the spot */
+  const upload = (files: File[], into: "body" | "shelf" | { slot: number }) => {
     const imgs = files.filter(isImageFile);
     if (!imgs.length) return;
     setShelfError(null);
-    const jobs = imgs.map((f) => ({ f, hold: into === "body" ? `![Uploading ${f.name.replace(/[[\]]/g, "")} (${++uploadSeq.current})…]()` : "" }));
-    if (into === "body") insert(jobs.map((j) => j.hold).join("\n\n"), true);
+    const jobs = imgs.map((f) => ({ f, hold: into === "shelf" ? "" : `![Uploading ${f.name.replace(/[[\]]/g, "")} (${++uploadSeq.current})…]()` }));
+    const holds = jobs.map((j) => j.hold).join("\n\n");
+    if (into === "body") insert(holds, true);
+    else if (into !== "shelf") setBody((b) => placeImages(b, holds, into));
     setUploading((n) => n + jobs.length);
     for (const { f, hold } of jobs) {
       uploadImage(f)
@@ -151,17 +161,41 @@ export default function Editor({
         .map((r): Source => Object.fromEntries(Object.entries(r).filter(([, v]) => v)) as Source),
     [sources],
   );
+  // what the article will show: references numbered in the order the text first cites them
+  const numbered = useMemo(() => numberByCitation(body, cleanSources), [body, cleanSources]);
+
+  /** [n] after the caret (a selection stays), then everything renumbered, the caret kept just after it */
+  const cite = (n: number) => {
+    const el = bodyRef.current;
+    const at = el ? Math.min(el.selectionEnd, body.length) : body.length;
+    const { value, caret } = splice(body.slice(0, at), citation(n), body.slice(at), false);
+    const MARK = "\uE000";
+    const next = numberByCitation(value.slice(0, caret) + MARK + value.slice(caret), sources);
+    const pos = next.body.indexOf(MARK);
+    caretAfter.current = [pos, pos];
+    setBody(next.body.replace(MARK, ""));
+    setSources(next.items);
+    setTab("write");
+    requestAnimationFrame(() => el?.focus());
+  };
   const removeSource = (n: number) => {
     setSources((rows) => rows.filter((_, i) => i !== n - 1));
     setBody((b) => renumberCites(b, afterRemoval(n)));
   };
-  const swapSources = (a: number, b: number) => {
-    setSources((rows) => {
-      const next = [...rows];
-      [next[a - 1], next[b - 1]] = [next[b - 1], next[a - 1]];
-      return next;
-    });
-    setBody((t) => renumberCites(t, afterSwap(a, b)));
+  /** links in the text, and a closing "Sources" list, become numbered references */
+  const moveLinks = () => {
+    const r = smartReferences(body, sources);
+    if (!r.moved) {
+      setRefsNote("No links in the text, and no closing “Sources” or “Further reading” list.");
+      return;
+    }
+    if (r.refs.length > SOURCES_MAX) {
+      setRefsNote(`That would make ${r.refs.length} references; an article can have ${SOURCES_MAX}. Nothing was moved.`);
+      return;
+    }
+    setBody(r.body);
+    setSources(r.refs.map((x) => ("key" in x ? (x as SourceRow) : toRow(x))));
+    setRefsNote(`${r.moved} link${r.moved === 1 ? "" : "s"} moved into the references; the text keeps the numbers.`);
   };
 
   /* ── the article as a file: what's on screen now, saved or not ── */
@@ -177,8 +211,8 @@ export default function Editor({
       connectsTo: Object.entries(links).map(([s, v]) => (v.note ? { slug: s, kind: v.kind, note: v.note } : { slug: s, kind: v.kind })),
       featured,
       status,
-      body,
-      sources: cleanSources,
+      body: numbered.body,
+      sources: numbered.items,
     };
     const url = URL.createObjectURL(new Blob([serializeArticle(a)], { type: "text/markdown;charset=utf-8" }));
     const link = Object.assign(document.createElement("a"), { href: url, download: `${a.slug}.md` });
@@ -313,6 +347,9 @@ export default function Editor({
             <button type="button" role="tab" aria-selected={tab === "write"} onClick={() => setTab("write")}>
               Write
             </button>
+            <button type="button" role="tab" aria-selected={tab === "arrange"} onClick={() => setTab("arrange")} title="Move images between paragraphs and set how each sits">
+              Arrange
+            </button>
             <button type="button" role="tab" aria-selected={tab === "preview"} onClick={() => setTab("preview")}>
               Preview
             </button>
@@ -349,18 +386,27 @@ export default function Editor({
             hidden={tab !== "write"}
             placeholder={"Markdown. The first two paragraphs, or everything before a line with <!--more-->, become the quick read.\n\nDrop or paste an image here to upload it."}
           />
+          {tab === "arrange" && (
+            <Arrange
+              body={body}
+              onChange={setBody}
+              picked={picked}
+              onPlaced={() => setPicked(null)}
+              onUploadAt={(files, slot) => upload(files, { slot })}
+            />
+          )}
           {tab === "preview" && (
             <div className="st-preview">
               <p className="st-preview-k">Quick read (the popup)</p>
-              <Markdown source={quickRead(body) || "_Nothing yet._"} />
+              <Markdown source={quickRead(numbered.body) || "_Nothing yet._"} references={numbered.items} />
               <p className="st-preview-k">Full article</p>
-              <Markdown source={body.replace(/^[ \t]*<!--\s*more\s*-->[ \t]*$/im, "") || "_Nothing yet._"} />
-              <SourceList sources={cleanSources} className="st-preview-srcs" />
+              <Markdown source={numbered.body.replace(/^[ \t]*<!--\s*more\s*-->[ \t]*$/im, "") || "_Nothing yet._"} className="md st-preview-body" references={numbered.items} />
+              <SourceList sources={numbered.items} className="st-preview-srcs" />
             </div>
           )}
           <p className="st-hint">
             {body.length.toLocaleString("en")}/100,000 &middot; raw HTML is ignored &middot; add <code>&lt;!--more--&gt;</code> on its own line to end the quick read &middot; drop or paste
-            images to upload them
+            images to upload them, or drag one in from the shelf
           </p>
           {fe.body?.map((e) => (
             <p key={e} className="st-err">
@@ -373,11 +419,16 @@ export default function Editor({
           rows={sources}
           body={body}
           errors={fe.sources}
+          note={refsNote}
           onChange={(key, patch) => setSources((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))}
-          onCite={(n) => insert(citation(n), false)}
+          onCite={cite}
           onRemove={removeSource}
-          onSwap={swapSources}
-          onAdd={() => setSources((rows) => [...rows, toRow()])}
+          onAdd={() => {
+            const row = toRow();
+            setSources((rows) => [...rows, row]);
+            return row.key;
+          }}
+          onMoveLinks={moveLinks}
         />
 
         <div className="st-submit">
@@ -400,7 +451,8 @@ export default function Editor({
           busy={uploading}
           error={shelfError}
           onUpload={(files) => upload(files, "shelf")}
-          onInsert={(md) => insert(md, true)}
+          onInsert={(md) => (tab === "arrange" ? setPicked(md) : insert(md, true))}
+          arranging={tab === "arrange"}
           onDeleted={(id) => setAssets((list) => list.filter((a) => a.id !== id))}
           onError={setShelfError}
         />

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
+import { citeCounts } from "@/lib/blog/cites";
 import type { ArticlePageData } from "@/lib/blog/data";
 import { formatDate } from "@/lib/blog/format";
 import { REL_LABEL } from "@/lib/blog/graph";
@@ -17,9 +18,13 @@ import SourceList from "./SourceList";
 
    Its title box is the article's card, grown (threadboard/lift.ts): back to
    the board, it shrinks onto its pin again. Arriving from the quick read, the
-   popup's title block grows into it (art-head's view-transition-name). */
+   popup's title block grows into it (art-head's view-transition-name).
+
+   The references sit on their own sheet under the article: the text carries
+   only [n], each pointing there, and each reference points back. */
 export default function ArticleView({ data }: { data: ArticlePageData }) {
   const { article: a, relations, prev, next } = data;
+  const body = fullBody(a.body);
   return (
     <>
       <ReadingProgress target=".art" />
@@ -58,9 +63,7 @@ export default function ArticleView({ data }: { data: ArticlePageData }) {
           </header>
         </ViewTransition>
 
-        <Markdown source={fullBody(a.body)} className="md art-body" />
-
-        <SourceList sources={a.sources} className="art-sources" />
+        <Markdown source={body} className="md art-body" references={a.sources} anchors />
 
         <footer className="art-foot">
           <p className="art-sign">
@@ -123,6 +126,9 @@ export default function ArticleView({ data }: { data: ArticlePageData }) {
           </Link>
         </footer>
       </article>
+
+      {/* the references, like a paper's: their own sheet, after the piece; the text keeps only the numbers */}
+      <SourceList sources={a.sources} cited={citeCounts(body)} className="sheet art-refs" />
     </>
   );
 }

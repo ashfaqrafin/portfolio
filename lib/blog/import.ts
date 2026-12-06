@@ -1,8 +1,9 @@
 import { parse } from "yaml";
 import { suggestReadMins } from "./quickread.ts";
+import { numberByCitation, smartReferences } from "./refs.ts";
 import { articleSchema } from "./schema.ts";
 import { slugify } from "./slug.ts";
-import type { Article, Status, Topic } from "./types";
+import type { Article, Source, Status, Topic } from "./types";
 
 /* Turns an uploaded Markdown file into an article. Lenient about what is missing
    (slug from the file name, title from the first "# heading", defaults for topic,
@@ -14,9 +15,15 @@ export { IMPORT_MAX_BYTES, IMPORT_MAX_FILES } from "./import-limits.ts";
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/;
 const KNOWN = new Set(["slug", "title", "excerpt", "date", "readMins", "topic", "tags", "connectsTo", "featured", "status", "sources"]);
 
-export type ImportDefaults = { topic: Topic; status: Status; today: string };
+export type ImportDefaults = {
+  topic: Topic;
+  status: Status;
+  today: string;
+  /** move the links (a closing "Sources" list and links in the text) into numbered references */
+  references?: boolean;
+};
 export type ParsedImport =
-  | { ok: true; article: Article; ignored: string[] }
+  | { ok: true; article: Article; ignored: string[]; movedLinks: number }
   | { ok: false; slug?: string; error: string };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -56,6 +63,18 @@ export function parseImport(filename: string, text: string, d: ImportDefaults): 
   const tags = Array.isArray(fm.tags) ? fm.tags : typeof fm.tags === "string" ? fm.tags.split(",") : [];
   const connects = Array.isArray(fm.connectsTo) ? fm.connectsTo : [];
   const date = fm.date instanceof Date ? fm.date.toISOString().slice(0, 10) : fm.date == null || fm.date === "" ? d.today : String(fm.date);
+  let sources: unknown[] = Array.isArray(fm.sources)
+    ? fm.sources.map((s) => (typeof s === "string" ? { title: s, url: /^https?:\/\//i.test(s) ? s : undefined } : s))
+    : [];
+  let movedLinks = 0;
+  // frontmatter entries the schema would refuse are left as they are, for it to name
+  if (sources.every((s) => isRecord(s) && typeof s.title === "string")) {
+    // numbered like a paper: in the order the text first cites them
+    const refs = d.references ? smartReferences(body, sources as Source[]) : { ...numberByCitation(body, sources), moved: 0 };
+    body = refs.body;
+    sources = "refs" in refs ? refs.refs : refs.items;
+    movedLinks = refs.moved;
+  }
 
   const res = articleSchema.safeParse({
     slug,
@@ -69,11 +88,11 @@ export function parseImport(filename: string, text: string, d: ImportDefaults): 
     featured: fm.featured === true,
     status: fm.status ?? d.status,
     body: body.trimEnd() + "\n",
-    sources: Array.isArray(fm.sources) ? fm.sources.map((s) => (typeof s === "string" ? { title: s, url: /^https?:\/\//i.test(s) ? s : undefined } : s)) : [],
+    sources,
   });
   if (!res.success) {
     const issues = res.error.issues.map((i) => `${i.path.join(".") || "file"}: ${i.message}`).join("; ");
     return { ok: false, slug: slug || undefined, error: issues };
   }
-  return { ok: true, article: res.data as Article, ignored: Object.keys(fm).filter((k) => !KNOWN.has(k)) };
+  return { ok: true, article: res.data as Article, ignored: Object.keys(fm).filter((k) => !KNOWN.has(k)), movedLinks };
 }

@@ -47,7 +47,7 @@ unset DATABASE_URL
 
 Running `db:seed` again later is safe: it skips articles that are already there.
 
-**Updating a site that's already live:** when a change adds a file to `db/migrations/`, run `npm run db:migrate` (session pooler URL, as above) *before* pushing the code. Migration `0005_sources_assets.sql` adds the articles' `sources` column and the `assets` table for studio images. Code that expects the column fails to read articles until the migration has run.
+**Updating a site that's already live:** when a change adds a file to `db/migrations/`, run `npm run db:migrate` (session pooler URL, as above) *before* pushing the code. Migration `0005_sources_assets.sql` adds the articles' `sources` column and the `assets` table for studio images. Code that expects the column fails to read articles until the migration has run. Migration `0006_geopolitics_topic.sql` allows the geopolitics topic. The site reads fine without it, but saving or importing a geopolitics article fails until it has run.
 
 ## 4. Create the GitHub sign-in app (production)
 
@@ -102,8 +102,8 @@ On the production URL:
 - **Session length:** sessions last 8 hours, then you sign in again.
 - **In the studio:**
   - **New article:** write in Markdown, add tags, and tie threads to other articles.
-  - **Sources:** list what the piece draws on; **cite** puts a `[n]` in the text that jumps to source n under the article.
-  - **Images:** upload, drop or paste them; they're stored in Supabase as WebP and served from `/media/...`.
+  - **References:** numbered like a paper's, in the order the text cites them; **cite** puts a `[n]` in the text, and the links are listed on their own sheet under the article. **Move links into references** does the same for links already in the text.
+  - **Images:** upload, drop or paste them; they're stored in Supabase as WebP and served from `/media/...`. Drag them into the text, or use **Arrange** to move them between paragraphs and set them wide, small, or left or right with the text wrapping round.
   - **Download .md:** the article as it is on screen, as a file the importer reads back.
   - **Draft or Published:** drafts stay private.
   - **Import .md:** upload up to 10 Markdown files at once.

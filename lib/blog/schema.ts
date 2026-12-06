@@ -32,7 +32,7 @@ const optText = (max: number) =>
     .optional()
     .transform((v) => v || undefined);
 
-export const SOURCES_MAX = 40;
+export const SOURCES_MAX = 100;
 
 export const sourceSchema = z
   .strictObject({
@@ -67,7 +67,7 @@ export const articleSchema = z.strictObject({
   featured: z.boolean().default(false),
   status: z.enum(["draft", "published"]),
   body: z.string().max(100_000),
-  sources: z.array(sourceSchema).max(SOURCES_MAX, `at most ${SOURCES_MAX} sources`).default([]),
+  sources: z.array(sourceSchema).max(SOURCES_MAX, `at most ${SOURCES_MAX} references`).default([]),
 });
 
 export type ArticleInput = z.infer<typeof articleSchema>;

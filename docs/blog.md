@@ -12,11 +12,17 @@ Articles are pins on a thread board. Related pieces are tied together by threads
 | `/media/<id>.webp` | Images uploaded in the studio. Public, and cached for good: the id is a content hash plus the pixel size |
 | `app/@modal/(.)blog/[slug]` | The quick-read popup. It only appears when you click a pin inside the app |
 | `/signin`, `/studio`, `/studio/new`, `/studio/import`, `/studio/<slug>`, `/studio/inbox` | Owner-only publishing and the contact inbox. The public site never links here |
-| `lib/blog/` | Framework-agnostic rules: thread graph (`graph.ts`), deterministic layout (`layout.ts`), quick read, schema |
+| `lib/blog/` | Framework-agnostic rules: thread graph (`graph.ts`), deterministic layout (`layout.ts`), quick read, schema, numbered references (`refs.ts`), image placement (`figures.ts`, `blocks.ts`) |
 | `app/components/threadboard/` | The board, the reader popup and Markdown rendering (plain CSS under `.tb` and `.tbr`) |
 | `lib/store/` | Storage behind one `ArticleStore` interface. `index.ts` picks Postgres when `DATABASE_URL` is set and the Markdown files in `content/articles/` otherwise |
 | `lib/assets/` | Studio images: sharp re-encodes every upload (`process.ts`), and the same switch stores them in Postgres or in `content/assets/` |
 | `app/studio/assets/route.ts` | Owner-only image upload (POST) and delete (DELETE) |
+
+## Topics
+
+Five lanes, top to bottom: tailoring, fashion, unified, linux and geopolitics. Each has its own pin, popup and article skin; geopolitics is an atlas page (a map grid, a double neatline and a compass rose).
+
+Adding a topic touches `lib/blog/types.ts`, `topics.ts` (label, skin, sign-off), `layout.ts` (`LANES`), the skins in `threadboard.css`, `reader.css` and `article.css`, and a migration that widens the `topic` check on `articles` (as `0006_geopolitics_topic.sql` does).
 
 ## How threads are decided
 
@@ -52,13 +58,19 @@ Tested with 107 articles (seven sheets): the end-to-end suite passes on that arc
   - **Embedded images:** images written into the file as base64 `data:` links (Google Docs' and Typora's Markdown export do this) are uploaded to the image shelf first, one at a time, and replaced by their `/media/...` links. Both inline images and Google Docs' reference style (`![][image1]` … `[image1]: <data:…>`) are handled, and alt text and captions are kept.
   - **Size limits:** a file may be up to 25 MB as chosen. Once its images are out, its text must be under 200 KB (the body itself is at most 100,000 characters), and all the files' text together under about 1 MB.
   - If an image fails to upload, nothing is imported. Images already uploaded stay on the shelf, and importing again reuses them.
+  - **Links become numbered references** (on by default; untick it on the form): a closing "Sources", "References", "Further reading" (or similar) list of links leaves the text and becomes the article's references, with the publisher taken from a parenthesis after the link. Links in the text keep their words and gain a `[n]`. A list item with several links gives one reference per link. The result row says how many links moved.
 - **As files** (local development only): add `content/articles/<slug>.md` with frontmatter like the existing files. The dev server caches reads, so restart it after editing a file by hand.
 - **Quick read:** everything before a line containing only `<!--more-->`, or the first two paragraphs if there is no marker.
-- **Sources:** the editor's **Sources** section lists what a piece draws on (title, optional http(s) link, author or publisher, note; up to 40). They show, numbered, under the article.
-  - **Citing:** put the caret in the body and press a source's **cite**. That inserts `[n](#src-n)`, which renders as a superscript `[n]` linking to source n.
-  - **Renumbering:** moving a source up or down renumbers its citations; removing one also removes its citations.
-  - **In files:** sources are a `sources:` list in the frontmatter (`title`, `url`, `by`, `note`). The importer also accepts bare links.
-- **Images:** upload them on the editor's **Images** shelf, or drop or paste them straight onto the body (they land where the caret is).
+- **References**, the way a paper keeps them: the text carries only the numbers, and the links are listed on a sheet of their own under the article (title, author or publisher, note, and the link spelled out). Each reference links back to where it's cited (`↑`, or `↑ a b c` for several citations), and hovering a `[n]` names the reference.
+  - **Numbering:** references are numbered in the order the text first cites them. References the text doesn't cite come after, in their own order. Citing renumbers at once; saving settles any numbers typed by hand.
+  - **Citing:** put the caret in the body and press a reference's **cite**. That inserts `[n](#src-n)`, which renders as a superscript `[n]` linking to reference n. In the quick-read popup it links to the full page's list.
+  - **Move links into references:** turns every link in the text into words plus `[n]`, and a closing "Sources" or "Further reading" list into references, as the importer does. Code is left alone.
+  - **Limits and removal:** up to 100 references. Each row folds to one line; removing one also removes its citations.
+  - **In files:** references are a `sources:` list in the frontmatter (`title`, `url`, `by`, `note`). The importer also accepts bare links.
+- **Images:** upload them on the editor's **Images** shelf, or drop or paste them straight onto the body (they land where the caret is). To put one anywhere:
+  - **Drag it** from the shelf into the text; it lands where it's dropped, as a paragraph of its own.
+  - **Arrange** (a tab above the body) shows the article as its blocks. Drag an image to any gap between paragraphs, or onto another image to set them side by side; drag shelf images in the same way, or drop image files on a gap to upload them there. Without a mouse: **Place…** on the shelf, then **Place here** on a gap; ↑ ↓ move an image past its neighbours. The words are never changed there.
+  - **How it sits:** column width, **wide** (out past the text column), **left** or **right** (the text wraps round it; full width on phones), or **small**. It's written in the link, `![alt](/media/….webp#right "caption")`, set per image in Arrange, or for every insert with the shelf's **Place as**. The reader's Markdown download drops it.
   - **Processing:** PNG, JPEG, WebP, GIF (animation kept), AVIF and SVG, up to 4 MB each (bigger photos are scaled down in the browser first). Every upload is re-encoded to WebP, at most 2000 px on its longest side, upright and with EXIF (including location) removed.
   - **Captions:** `![alt](/media/… "caption")`. The text in quotes is the caption under the image.
   - **Side by side:** images on the same line of Markdown sit next to each other.
@@ -91,7 +103,7 @@ npm run test:rule        # the owner rule fails closed
 npm run test:unit        # graph, layout, quick read, schema
 npm run build
 npm start &              # a production build, in another shell:
-npm run test:e2e         # 71 checks: reading flow, board sheets, drafts, access, owner flow, sources, images, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
+npm run test:e2e         # 73 checks: reading flow, board sheets, drafts, access, owner flow, references, images and Arrange, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
 ```
 
 `test:e2e` reads `AUTH_SECRET` and `OWNER_GITHUB_ID` from `.env.local` (or the environment) and mints fresh session cookies through `scripts/mint-session.mjs`. Set `BASE_URL` if the server isn't on port 3000, and `DATABASE_URL` when the server runs on Postgres.
@@ -99,7 +111,7 @@ npm run test:e2e         # 71 checks: reading flow, board sheets, drafts, access
 ## Production (Vercel + Postgres)
 
 1. Create a Postgres database (Neon, Supabase or Vercel Postgres) and set `DATABASE_URL` (server-only).
-2. Create the tables and copy the Markdown articles into it (on a site that's already live, run `db:migrate` before deploying code that adds a migration, such as `0005_sources_assets.sql`):
+2. Create the tables and copy the Markdown articles into it (on a site that's already live, run `db:migrate` before deploying code that adds a migration, such as `0005_sources_assets.sql`, or before saving a geopolitics article, which needs `0006_geopolitics_topic.sql`):
    - `DATABASE_URL=... npm run db:migrate`
    - `DATABASE_URL=... npm run db:seed` (existing rows are kept; pass `-- --overwrite` to replace them)
 3. Set `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `OWNER_GITHUB_ID` and `DATABASE_URL` for **Production** only. Preview deployments get no owner variables.

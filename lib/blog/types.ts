@@ -1,7 +1,7 @@
 /* Shapes shared by the store, the graph, the board and the studio.
    Kept free of runtime imports so plain `node` can load the pure modules. */
 
-export type Topic = "tailoring" | "fashion" | "unified" | "linux";
+export type Topic = "tailoring" | "fashion" | "unified" | "linux" | "geopolitics";
 export type ThreadKind = "series" | "builds-on";
 export type Status = "draft" | "published";
 

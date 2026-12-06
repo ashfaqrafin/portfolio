@@ -620,6 +620,43 @@
   bottom: calc(-8 * var(--u));
 }
 
+/* skin: geopolitics, an atlas page: a graticule, a double neatline, a compass mark */
+.tb-pin[data-topic="geopolitics"] .tb-card {
+  background:
+    repeating-linear-gradient(0deg, rgba(140, 47, 67, 0.09) 0 1px, transparent 1px calc(15 * var(--u))),
+    repeating-linear-gradient(90deg, rgba(140, 47, 67, 0.09) 0 1px, transparent 1px calc(15 * var(--u))),
+    var(--tb-card);
+}
+.tb-pin[data-topic="geopolitics"] .tb-card::before {
+  border: calc(1.8 * var(--u)) solid var(--ink);
+  box-shadow:
+    inset 0 0 0 calc(3 * var(--u)) var(--tb-card),
+    inset 0 0 0 calc(4 * var(--u)) var(--ink);
+}
+.tb-pin[data-topic="geopolitics"] .tb-deco {
+  right: calc(10 * var(--u));
+  bottom: calc(9 * var(--u));
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+  border: calc(1.3 * var(--u)) solid var(--thread);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--thread), var(--thread)) 50% 0 / calc(1.3 * var(--u)) 100% no-repeat,
+    linear-gradient(var(--thread), var(--thread)) 0 50% / 100% calc(1.3 * var(--u)) no-repeat;
+  opacity: 0.75;
+}
+.tb-pin[data-topic="geopolitics"] .tb-deco::before {
+  content: "N";
+  position: absolute;
+  left: 50%;
+  top: calc(-12 * var(--u));
+  transform: translateX(-50%);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: calc(9 * var(--u));
+  line-height: 1;
+  color: var(--thread);
+}
+
 /* ── overlays: controls, hint, preview, thread label ────────────────────── */
 .tb-ctrl {
   position: absolute;
@@ -1161,6 +1198,14 @@
 }
 .tb-row[data-topic="unified"] .tb-row-swatch {
   box-shadow: inset 0 0 0 2px var(--tb-note), inset 0 0 0 3px var(--ink);
+}
+.tb-row[data-topic="geopolitics"] .tb-row-swatch {
+  border: 1.6px solid var(--ink);
+  background:
+    repeating-linear-gradient(0deg, rgba(140, 47, 67, 0.22) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(90deg, rgba(140, 47, 67, 0.22) 0 1px, transparent 1px 5px),
+    var(--tb-note);
+  box-shadow: inset 0 0 0 1.5px var(--tb-note), inset 0 0 0 2.5px var(--ink);
 }
 .tb-row-main {
   display: grid;

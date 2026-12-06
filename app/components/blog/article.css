@@ -2,8 +2,15 @@
 
 .art {
   --md-bg: var(--paper);
+  --art-pad: clamp(18px, 6vw, 84px);
   width: min(880px, 100%);
-  padding: clamp(18px, 3.4vw, 44px) clamp(18px, 6vw, 84px) clamp(26px, 4vw, 48px);
+  padding: clamp(18px, 3.4vw, 44px) var(--art-pad) clamp(26px, 4vw, 48px);
+}
+/* a wide figure reaches out of the text column, almost to the sheet's edge */
+.art-body .md-fig[data-layout="wide"] {
+  --wide: calc(100% + 2 * var(--art-pad) - 24px);
+  width: var(--wide);
+  margin-inline: calc((100% - var(--wide)) / 2);
 }
 
 .art-progress {
@@ -285,6 +292,42 @@
   bottom: -54px;
 }
 
+.art[data-topic="geopolitics"] .art-head {
+  background:
+    repeating-linear-gradient(0deg, rgba(140, 47, 67, 0.08) 0 1px, transparent 1px 30px),
+    repeating-linear-gradient(90deg, rgba(140, 47, 67, 0.08) 0 1px, transparent 1px 30px),
+    var(--paper);
+}
+.art[data-topic="geopolitics"] .art-head::before {
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 6px var(--paper),
+    inset 0 0 0 7.5px var(--ink);
+}
+.art[data-topic="geopolitics"] .art-skin {
+  right: clamp(22px, 3vw, 34px);
+  top: clamp(30px, 3.4vw, 40px);
+  width: clamp(34px, 4vw, 46px);
+  height: clamp(34px, 4vw, 46px);
+  border: 1.8px solid var(--thread);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--thread), var(--thread)) 50% 0 / 1.8px 100% no-repeat,
+    linear-gradient(var(--thread), var(--thread)) 0 50% / 100% 1.8px no-repeat;
+  opacity: 0.55;
+}
+.art[data-topic="geopolitics"] .art-skin::before {
+  content: "N";
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  transform: translateX(-50%);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--thread);
+}
+
 /* body */
 .art-body {
   max-width: 66ch;
@@ -299,10 +342,18 @@
   color: var(--burgundy);
 }
 
-/* sources */
-.art-sources {
+/* the references: a sheet of their own under the article, like the last page of a paper */
+.art-refs {
+  width: min(880px, 100%);
+  padding: clamp(18px, 3vw, 34px) clamp(18px, 6vw, 84px) clamp(22px, 3.4vw, 40px);
+  scroll-margin-top: 20px;
+}
+/* the same column as the text above: 66ch of the body's type */
+.art-refs .srcs-col {
   max-width: 66ch;
-  margin: clamp(30px, 4vw, 46px) auto 0;
+  margin-inline: auto;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: clamp(17.5px, 1.25vw, 19.5px);
 }
 
 /* footer */
@@ -413,6 +464,12 @@
 }
 .art-thread[data-topic="linux"]::after {
   background: var(--term-prompt);
+}
+.art-thread[data-topic="geopolitics"]::before {
+  border: 1.8px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--note),
+    inset 0 0 0 4px var(--ink);
 }
 .art-thread[data-topic="unified"]::before {
   box-shadow:
@@ -560,9 +617,21 @@
     print-color-adjust: exact;
   }
   .art-body,
-  .art-sources,
+  .art-refs .srcs-col,
   .art-foot {
     max-width: none;
+  }
+  /* on paper the references follow the text, as in a paper */
+  .art-refs {
+    width: 100%;
+    margin-top: 10mm;
+    padding: 0;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+  .art-refs::before,
+  .art-refs::after {
+    display: none !important;
   }
   .art-body {
     font-size: 11.5pt;
