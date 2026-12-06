@@ -49,6 +49,10 @@ export function parseImport(filename: string, text: string, d: ImportDefaults): 
   }
 
   const slug = typeof fm.slug === "string" && fm.slug ? fm.slug : slugify(filename.replace(/\.(md|markdown)$/i, ""));
+  // the Import page moves embedded images to the shelf before sending; any left would never show
+  if (/!\[[^\]\n]*\]\(\s*<?data:/i.test(body) || /^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*<?data:/im.test(body)) {
+    return { ok: false, slug: slug || undefined, error: "Images are embedded in the file as data, which the site doesn’t show. The studio’s Import page moves them to the image shelf (it needs JavaScript on)." };
+  }
   const tags = Array.isArray(fm.tags) ? fm.tags : typeof fm.tags === "string" ? fm.tags.split(",") : [];
   const connects = Array.isArray(fm.connectsTo) ? fm.connectsTo : [];
   const date = fm.date instanceof Date ? fm.date.toISOString().slice(0, 10) : fm.date == null || fm.date === "" ? d.today : String(fm.date);

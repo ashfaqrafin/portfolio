@@ -147,7 +147,7 @@ export async function importArticles(_prev: ImportState, formData: FormData): Pr
       continue;
     }
     if (f.size > IMPORT_MAX_BYTES) {
-      results.push({ file: f.name, outcome: "error", message: "Larger than 200 KB." });
+      results.push({ file: f.name, outcome: "error", message: "Its text is larger than 200 KB." });
       continue;
     }
     const parsed = parseImport(f.name, await f.text(), defaults);

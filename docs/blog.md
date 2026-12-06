@@ -49,6 +49,9 @@ Tested with 107 articles (seven sheets): the end-to-end suite passes on that arc
   - The topic and status you pick on the form fill in anything missing; the status defaults to Draft so you can review first.
   - Existing slugs are skipped unless you tick "replace".
   - Each file goes through the same validation as the editor, and the page reports what happened to each one.
+  - **Embedded images:** images written into the file as base64 `data:` links (Google Docs' and Typora's Markdown export do this) are uploaded to the image shelf first, one at a time, and replaced by their `/media/...` links. Both inline images and Google Docs' reference style (`![][image1]` … `[image1]: <data:…>`) are handled, and alt text and captions are kept.
+  - **Size limits:** a file may be up to 25 MB as chosen. Once its images are out, its text must be under 200 KB (the body itself is at most 100,000 characters), and all the files' text together under about 1 MB.
+  - If an image fails to upload, nothing is imported. Images already uploaded stay on the shelf, and importing again reuses them.
 - **As files** (local development only): add `content/articles/<slug>.md` with frontmatter like the existing files. The dev server caches reads, so restart it after editing a file by hand.
 - **Quick read:** everything before a line containing only `<!--more-->`, or the first two paragraphs if there is no marker.
 - **Sources:** the editor's **Sources** section lists what a piece draws on (title, optional http(s) link, author or publisher, note; up to 40). They show, numbered, under the article.
@@ -88,7 +91,7 @@ npm run test:rule        # the owner rule fails closed
 npm run test:unit        # graph, layout, quick read, schema
 npm run build
 npm start &              # a production build, in another shell:
-npm run test:e2e         # 70 checks: reading flow, board sheets, drafts, access, owner flow, sources, images, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
+npm run test:e2e         # 71 checks: reading flow, board sheets, drafts, access, owner flow, sources, images, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
 ```
 
 `test:e2e` reads `AUTH_SECRET` and `OWNER_GITHUB_ID` from `.env.local` (or the environment) and mints fresh session cookies through `scripts/mint-session.mjs`. Set `BASE_URL` if the server isn't on port 3000, and `DATABASE_URL` when the server runs on Postgres.

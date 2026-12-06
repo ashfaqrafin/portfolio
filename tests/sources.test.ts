@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mediaSize } from "../lib/assets/limits.ts";
 import { afterRemoval, afterSwap, citation, citeCounts, imageMarkdown, renumberCites, splice } from "../lib/blog/cites.ts";
+import { embeddedImages, replaceEmbeddedImages } from "../lib/blog/embedded.ts";
 import { readerMarkdown } from "../lib/blog/export.ts";
 import { parseImport } from "../lib/blog/import.ts";
 import { articleSchema } from "../lib/blog/schema.ts";
@@ -97,4 +98,41 @@ test("download: a reader's Markdown file with absolute links and numbered source
   assert.ok(md.includes("[far](https://x.example/a)"));
   assert.ok(md.includes("## Sources\n\n1. [Book \\[2e\\]](https://example.org/b) — Author. ch. 3\n2. *Talk*"));
   assert.ok(md.trimEnd().endsWith("#sewing #hand-tools"));
+});
+
+const PNG = "data:image/png;base64,iVBORw0KGgo=";
+const JPG = "data:image/jpg;base64,/9j/4AAQ+/=";
+
+test("embedded images: inline ones are found once each and swapped for their links", () => {
+  const md = `# T\n\n![A train](${PNG} "Caption")\n\nText ![](${JPG}) and ![again](${PNG}).\n\n![remote](https://x.example/a.png)\n`;
+  assert.deepEqual(embeddedImages(md), [
+    { uri: PNG, mime: "image/png", alt: "A train" },
+    { uri: JPG, mime: "image/jpeg", alt: "" },
+  ]);
+  const out = replaceEmbeddedImages(md, (u) => (u === PNG ? "/media/p.webp" : "/media/j.webp"));
+  assert.equal(out, `# T\n\n![A train](/media/p.webp "Caption")\n\nText ![](/media/j.webp) and ![again](/media/p.webp).\n\n![remote](https://x.example/a.png)\n`);
+  assert.equal(replaceEmbeddedImages(md, (u) => (u === PNG ? null : "/media/j.webp")).includes("data:"), false, "a dropped image leaves no data behind");
+});
+
+test("embedded images: Google Docs' reference style becomes inline, its definitions go", () => {
+  const md = `Intro\n\n![][image1]\n\nMore ![Chart][Image2] and ![image1]\n\n[image1]: <${PNG}>\n\n[image2]: ${JPG}\n`;
+  assert.deepEqual(
+    embeddedImages(md).map((i) => [i.mime, i.alt]),
+    [
+      ["image/png", ""],
+      ["image/jpeg", "Chart"],
+    ],
+  );
+  const out = replaceEmbeddedImages(md, (u) => (u === PNG ? "/media/p.webp" : "/media/j.webp"));
+  assert.equal(out.includes("data:"), false);
+  assert.ok(out.includes("![](/media/p.webp)") && out.includes("![Chart](/media/j.webp)") && out.includes("![image1](/media/p.webp)"), out);
+  assert.equal(replaceEmbeddedImages("![x][nope]\n\n[nope]: https://a.example/i.png\n", () => "/z"), "![x][nope]\n\n[nope]: https://a.example/i.png\n", "ordinary references are left alone");
+});
+
+test("import refuses images still embedded as data", () => {
+  for (const body of [`![a](${PNG})`, `![a][i]\n\n[i]: <${PNG}>`]) {
+    const r = parseImport("x.md", `# X\n\n${body}\n`, { topic: "linux", status: "draft", today: "2026-01-01" });
+    assert.equal(r.ok, false, body);
+  }
+  assert.ok(parseImport("x.md", "# X\n\nThe `data:image/png` prefix, in prose.\n", { topic: "linux", status: "draft", today: "2026-01-01" }).ok);
 });

@@ -32,10 +32,19 @@ async function send(url: string, init: RequestInit) {
   return data;
 }
 
+/** why one image didn't upload; the message names the file, `reason` doesn't */
+export class UploadError extends Error {
+  readonly reason: string;
+  constructor(file: string, reason: string) {
+    super(`${file}: ${reason}`);
+    this.reason = reason;
+  }
+}
+
 export async function uploadImage(file: File): Promise<ShelfAsset> {
-  if (!isImageFile(file)) throw new Error(`${file.name}: not a PNG, JPEG, WebP, GIF, AVIF or SVG image.`);
+  if (!isImageFile(file)) throw new UploadError(file.name, "not a PNG, JPEG, WebP, GIF, AVIF or SVG image.");
   const blob = await shrink(file);
-  if (blob.size > ASSET_MAX_BYTES) throw new Error(`${file.name}: larger than 4 MB.`);
+  if (blob.size > ASSET_MAX_BYTES) throw new UploadError(file.name, "larger than 4 MB.");
   const fd = new FormData();
   fd.append("file", blob, file.name);
   try {
@@ -43,8 +52,18 @@ export async function uploadImage(file: File): Promise<ShelfAsset> {
     if (!data?.asset) throw new Error("The server sent nothing back.");
     return withUrl(data.asset);
   } catch (err) {
-    throw new Error(`${file.name}: ${(err as Error).message}`);
+    throw new UploadError(file.name, (err as Error).message);
   }
+}
+
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif", "image/svg+xml": "svg" };
+
+/** a base64 data: URI as a file uploadImage can send */
+export function dataUriFile(uri: string, mime: string, name: string): File {
+  const bin = atob(uri.slice(uri.indexOf(",") + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], `${name}.${EXT[mime] ?? "img"}`, { type: mime });
 }
 
 export async function deleteImage(id: string): Promise<void> {

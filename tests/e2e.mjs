@@ -975,8 +975,28 @@ for (const [who, token, control] of [
   });
 }
 
+const EMBED_SLUG = `e2e-embedded-${RUN}`;
+let embeddedId = null;
+await check("owner", "a .md file with images embedded in it imports, its images moved to the image shelf", async () => {
+  const png = (await noisePng()).toString("base64");
+  await op.goto(BASE + "/studio/import", { waitUntil: "networkidle" });
+  await op.setInputFiles('input[type="file"][name="files"]', {
+    name: `${EMBED_SLUG}.md`,
+    mimeType: "text/markdown",
+    buffer: Buffer.from(`# Embedded ${RUN}\n\nFirst paragraph.\n\n![A noisy picture](data:image/png;base64,${png} "Noise")\n\nSecond paragraph.\n`),
+  });
+  await op.click('button[type="submit"].st-primary');
+  await op.waitForSelector(`tr[data-slug="${EMBED_SLUG}"][data-outcome="created"] [data-testid="moved-images"]`, { timeout: 20_000 });
+  const html = await (await get(`/studio/${EMBED_SLUG}`, tokens.owner)).text();
+  const m = html.match(/\/media\/([a-f0-9]{16}-64x48)\.webp/);
+  assert(m, "no /media link in the imported body");
+  assert(!html.includes(png.slice(0, 60)), "the body still holds the image data");
+  embeddedId = m[1];
+  assert((await get(`/media/${embeddedId}.webp`)).status === 200, "the image isn't served");
+});
+
 await check("owner", "deleting removes the article and its pin", async () => {
-  for (const slug of [NEW_SLUG, CONTROL, IMPORT_SLUG, IMPORT_CONTROL]) {
+  for (const slug of [NEW_SLUG, CONTROL, IMPORT_SLUG, IMPORT_CONTROL, EMBED_SLUG]) {
     // not "networkidle": after a write, Next keeps background prefetches of the
     // regenerating pages open, which never lets the network go idle
     await op.goto(BASE + "/studio", { waitUntil: "load" });
@@ -985,7 +1005,7 @@ await check("owner", "deleting removes the article and its pin", async () => {
     await Promise.all([op.waitForURL(/\/studio\?deleted=1/, { timeout: 15_000 }), btn.click()]);
   }
   const slugs = await studioSlugs();
-  for (const s of [NEW_SLUG, CONTROL, IMPORT_SLUG, IMPORT_CONTROL]) assert(!slugs.includes(s), `${s} still in the store`);
+  for (const s of [NEW_SLUG, CONTROL, IMPORT_SLUG, IMPORT_CONTROL, EMBED_SLUG]) assert(!slugs.includes(s), `${s} still in the store`);
   assert(!(await (await get("/blog")).text()).includes(`data-slug="${NEW_SLUG}"`), "pin still on the board");
   assert((await get(`/blog/${NEW_SLUG}`)).status === 404, "article page still served");
 });
@@ -998,8 +1018,10 @@ await check("owner", "once no article shows an image, the shelf deletes it", asy
   await btn.click();
   await op.waitForSelector(`.st-asset[data-id="${id}"]`, { state: "detached", timeout: 10_000 });
   assert((await get(mediaUrl)).status === 404, "the image is still served");
-  const res = await get(`/studio/assets?id=${controlAsset?.id}`, tokens.owner, { method: "DELETE" });
-  assert(res.status === 200 && (await get(`/media/${controlAsset?.id}.webp`)).status === 404, `control image delete gave ${res.status}`);
+  for (const id of [controlAsset?.id, embeddedId]) {
+    const res = await get(`/studio/assets?id=${id}`, tokens.owner, { method: "DELETE" });
+    assert(res.status === 200 && (await get(`/media/${id}.webp`)).status === 404, `deleting image ${id} gave ${res.status}`);
+  }
 });
 
 await check("hygiene", "no JavaScript errors during the run", async () => {
