@@ -38,6 +38,7 @@ export function serializeArticle(a: Article): string {
   if (a.connectsTo.length) {
     fm.connectsTo = a.connectsTo.map((c) => (c.note ? { slug: c.slug, kind: c.kind, note: c.note } : { slug: c.slug, kind: c.kind }));
   }
+  if (a.sources.length) fm.sources = a.sources;
   const yaml = stringify(fm, { lineWidth: 0 }).trimEnd();
   return `---\n${yaml}\n---\n\n${a.body.trim()}\n`;
 }

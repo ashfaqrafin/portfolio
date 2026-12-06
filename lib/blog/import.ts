@@ -12,7 +12,7 @@ import type { Article, Status, Topic } from "./types";
 export { IMPORT_MAX_BYTES, IMPORT_MAX_FILES } from "./import-limits.ts";
 
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/;
-const KNOWN = new Set(["slug", "title", "excerpt", "date", "readMins", "topic", "tags", "connectsTo", "featured", "status"]);
+const KNOWN = new Set(["slug", "title", "excerpt", "date", "readMins", "topic", "tags", "connectsTo", "featured", "status", "sources"]);
 
 export type ImportDefaults = { topic: Topic; status: Status; today: string };
 export type ParsedImport =
@@ -65,6 +65,7 @@ export function parseImport(filename: string, text: string, d: ImportDefaults): 
     featured: fm.featured === true,
     status: fm.status ?? d.status,
     body: body.trimEnd() + "\n",
+    sources: Array.isArray(fm.sources) ? fm.sources.map((s) => (typeof s === "string" ? { title: s, url: /^https?:\/\//i.test(s) ? s : undefined } : s)) : [],
   });
   if (!res.success) {
     const issues = res.error.issues.map((i) => `${i.path.join(".") || "file"}: ${i.message}`).join("; ");

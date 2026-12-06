@@ -40,12 +40,14 @@ From the project folder on your laptop, using the **session pooler** URL:
 
 ```bash
 export DATABASE_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require'
-npm run db:migrate   # creates the articles and messages tables, and locks the Data API
+npm run db:migrate   # creates the articles, messages and assets tables, and locks the Data API
 npm run db:seed      # copies content/articles/*.md into the database
 unset DATABASE_URL
 ```
 
 Running `db:seed` again later is safe: it skips articles that are already there.
+
+**Updating a site that's already live:** when a change adds a file to `db/migrations/`, run `npm run db:migrate` (session pooler URL, as above) *before* pushing the code. Migration `0005_sources_assets.sql` adds the articles' `sources` column and the `assets` table for studio images. Code that expects the column fails to read articles until the migration has run.
 
 ## 4. Create the GitHub sign-in app (production)
 
@@ -100,6 +102,9 @@ On the production URL:
 - **Session length:** sessions last 8 hours, then you sign in again.
 - **In the studio:**
   - **New article:** write in Markdown, add tags, and tie threads to other articles.
+  - **Sources:** list what the piece draws on; **cite** puts a `[n]` in the text that jumps to source n under the article.
+  - **Images:** upload, drop or paste them; they're stored in Supabase as WebP and served from `/media/...`.
+  - **Download .md:** the article as it is on screen, as a file the importer reads back.
   - **Draft or Published:** drafts stay private.
   - **Import .md:** upload up to 10 Markdown files at once.
   - **Inbox:** read and delete contact-form messages.
@@ -113,6 +118,7 @@ On the production URL:
 ## Notes
 
 - **Local development stays as it is.** Without `DATABASE_URL` in `.env.local`, `npm run dev` uses the Markdown files. To work against Supabase locally, put the transaction pooler URL in `.env.local`.
+- **Images live in the database.** Each one is resized to at most 2000 px and stored as WebP (typically 50–300 KB), so the free plan's 500 MB holds a lot of them, but not unlimited. Delete unused ones from the editor's image shelf.
 - **Backups:** Supabase's free plan has no point-in-time recovery. Before writing a lot, either upgrade or export your articles now and then (Supabase → Database → Backups).
 - **Free plans pause idle projects:** Supabase pauses a free project after a week without any requests. Keep it active, or restore it from the dashboard if the site starts failing to load articles.
 - **Project pages and logos** are read from the repo at runtime. The build includes them (`outputFileTracingIncludes` in `next.config.ts`), so edit the files and push.

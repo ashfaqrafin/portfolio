@@ -12,9 +12,11 @@
    observes the store only through HTTP. Browser: CHROMIUM_PATH or /usr/bin/chromium. */
 
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import sharp from "sharp";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const env = { ...readEnvFile(path.join(ROOT, ".env.local")), ...process.env };
@@ -23,6 +25,9 @@ const COOKIE = "authjs.session-token";
 const RUN = Date.now().toString(36);
 const NEW_SLUG = `e2e-thread-test-${RUN}`;
 const FULL_ONLY = "The full piece is where the seam allowances live.";
+const IMG_NAME = `e2e-image-${RUN}`;
+/** a small PNG no other run has made: noise, so its content hash is new */
+const noisePng = () => sharp(randomBytes(64 * 48 * 3), { raw: { width: 64, height: 48, channels: 3 } }).png().toBuffer();
 const DRAFT_SENTINEL = "DRAFT-SENTINEL";
 
 function readEnvFile(file) {
@@ -751,6 +756,47 @@ await check("owner", "the thread preview lists a ticked connection", async () =>
   assert(/builds on/i.test(text) && text.includes("Why I live in the terminal"), `preview: ${text}`);
 });
 
+let mediaUrl = null;
+await check("owner", "an uploaded image goes on the shelf and into the body, and a source is cited", async () => {
+  await op.setInputFiles('[data-testid="asset-input"]', { name: `${IMG_NAME}.png`, mimeType: "image/png", buffer: await noisePng() });
+  await op.waitForFunction((n) => [...document.querySelectorAll(".st-asset-name")].some((e) => e.textContent === n), IMG_NAME, { timeout: 15_000 });
+  const id = await op.$$eval(".st-asset", (els, n) => els.find((e) => e.querySelector(".st-asset-name")?.textContent === n)?.dataset.id ?? null, IMG_NAME);
+  assert(/^[a-f0-9]{16}-64x48$/.test(id ?? ""), `asset id ${id}`);
+  mediaUrl = `/media/${id}.webp`;
+  await op.fill(`.st-asset[data-id="${id}"] .st-asset-cap`, "A test caption");
+  await op.click(`.st-asset[data-id="${id}"] .st-chip-strong`);
+
+  await op.click('button:has-text("+ Add a source")');
+  await op.fill('[data-testid="source-row"] input[name="source-title"]', "E2E source");
+  await op.fill('[data-testid="source-row"] input[name="source-url"]', "https://example.org/e2e");
+  await op.$eval("#f-body", (el) => {
+    const i = el.value.indexOf("of the test.") + "of the test.".length;
+    el.focus();
+    el.setSelectionRange(i, i);
+  });
+  await op.click('[data-testid="source-row"] button:has-text("cite")');
+
+  const body = await op.inputValue("#f-body");
+  assert(body.includes("First paragraph of the test.[1](#src-1)\n"), `no citation at the caret: ${JSON.stringify(body.slice(0, 80))}`);
+  assert(body.includes(`![${IMG_NAME}](${mediaUrl} "A test caption")`), `no image in the body: ${JSON.stringify(body.slice(-120))}`);
+  assert((await op.textContent('[data-testid="source-row"] .st-src-count')) === "cited 1×", "the source doesn't count its citation");
+
+  await op.click('button[role="tab"]:has-text("Preview")');
+  await op.waitForSelector('.st-preview .md-cite a[href="#src-1"]', { timeout: 5000 });
+  await op.waitForSelector(".st-preview .srcs #src-1", { timeout: 5000 });
+  await op.waitForSelector(`.st-preview img[src="${mediaUrl}"][width="64"][height="48"]`, { timeout: 5000 });
+  await op.click('button[role="tab"]:has-text("Write")');
+});
+
+await check("owner", "the editor downloads the article as it stands, as a file the importer reads", async () => {
+  const [dl] = await Promise.all([op.waitForEvent("download", { timeout: 10_000 }), op.click("button.st-download")]);
+  assert(dl.suggestedFilename() === `${NEW_SLUG}.md`, `file name ${dl.suggestedFilename()}`);
+  const text = readFileSync(await dl.path(), "utf8");
+  for (const want of [`title: E2E thread test ${RUN}`, "status: published", "sources:", "url: https://example.org/e2e", `(${mediaUrl} "A test caption")`]) {
+    assert(text.includes(want), `missing ${want}`);
+  }
+});
+
 await check("owner", "saving publishes the article and its pin appears on the board", async () => {
   await Promise.all([op.waitForURL(/\/studio\?saved=/, { timeout: 15_000 }), op.click('button[type="submit"].st-primary')]);
   assert((await studioSlugs()).includes(NEW_SLUG), "not in the store");
@@ -758,6 +804,45 @@ await check("owner", "saving publishes the article and its pin appears on the bo
   assert(html.includes(`data-slug="${NEW_SLUG}"`), "no pin on the board");
   const art = await get(`/blog/${NEW_SLUG}`);
   assert(art.status === 200, `article page ${art.status}`);
+});
+
+await check("article", "the page shows the image, the sources, and a citation that points at one", async () => {
+  const html = await (await get(`/blog/${NEW_SLUG}`)).text();
+  assert(html.includes('id="src-1"') && html.includes('href="https://example.org/e2e"'), "no source 1");
+  assert(/class="md-cite"><a href="#src-1"/.test(html), "no citation");
+  assert(new RegExp(`<img src="${mediaUrl}"[^>]*width="64"[^>]*height="48"`).test(html), "no image with its size");
+  assert(html.includes("A test caption"), "no caption");
+  const img = await get(mediaUrl);
+  assert(img.status === 200 && img.headers.get("content-type") === "image/webp", `image ${img.status} ${img.headers.get("content-type")}`);
+  assert(/immutable/.test(img.headers.get("cache-control") ?? ""), "image not cacheable");
+  assert(Buffer.from(await img.arrayBuffer()).subarray(8, 12).toString() === "WEBP", "not WebP bytes");
+  for (const bad of ["/media/0000000000000000-1x1.webp", "/media/..%2F..%2Fpackage.json", `/media/${mediaUrl.slice(7, -5)}.png`]) {
+    assert((await get(bad)).status === 404, `${bad} is not a 404`);
+  }
+});
+
+await check("article", "it downloads as Markdown and prints as just the article; drafts don't download", async () => {
+  const res = await get(`/blog/${NEW_SLUG}/download`);
+  assert(res.status === 200, `download ${res.status}`);
+  assert((res.headers.get("content-disposition") ?? "").includes(`attachment; filename="${NEW_SLUG}.md"`), "not an attachment");
+  const md = await res.text();
+  assert(md.startsWith(`# E2E thread test ${RUN}\n`), md.slice(0, 60));
+  assert(md.includes("## Sources\n\n1. [E2E source](https://example.org/e2e)"), "no sources list");
+  assert(md.includes(`](${BASE}${mediaUrl} "A test caption")`), "image link not absolute");
+  assert(md.includes("of the test.[1]") && !md.includes("#src-1"), "citation not plain");
+  assert((await get(`/blog/${draft.slug}/download`)).status === 404, "a draft downloads");
+
+  const p = await ctx.newPage();
+  watch(p, "visitor");
+  await p.goto(`${BASE}/blog/${NEW_SLUG}`, { waitUntil: "load" });
+  assert(await p.$(`.art-tools a[href="/blog/${NEW_SLUG}/download"][download]`), "no download link");
+  assert(await p.$(".art-tools button"), "no PDF button");
+  await p.emulateMedia({ media: "print" });
+  const hidden = await p.$$eval(".site-masthead, .art-top, .art-threads, .art-pager, .foot", (els) => els.map((e) => getComputedStyle(e).display));
+  const shown = await p.$$eval(".art-head, .art-body, .art-sources", (els) => els.map((e) => getComputedStyle(e).display));
+  await p.close();
+  assert(hidden.length >= 4 && hidden.every((d) => d === "none"), `on paper: ${hidden}`);
+  assert(shown.length === 3 && shown.every((d) => d !== "none"), `missing on paper: ${shown}`);
 });
 
 // ── replay attacks ─────────────────────────────────────────────────────────
@@ -794,6 +879,38 @@ const CONTROL = `e2e-replay-control-${RUN}`;
 await check("replay", "control: the same replay with the owner session does write", async () => {
   const res = await replay(tokens.owner, CONTROL);
   assert((await studioSlugs()).includes(CONTROL), `the owner replay did not write (status ${res.status}), so the denials above prove nothing`);
+});
+
+// ── image uploads: owner only, same site only ──────────────────────────────
+let controlAsset = null;
+for (const [who, token, origin, control] of [
+  ["no cookie", null, BASE, false],
+  ["a stranger's session", tokens.stranger, BASE, false],
+  ["a forged isOwner session", tokens.forged, BASE, false],
+  ["the owner session, sent from another site", tokens.owner, "https://evil.example", false],
+  ["the owner session (control)", tokens.owner, BASE, true],
+]) {
+  await check("replay", control ? "control: an image upload with the owner session is stored" : `an image upload with ${who} stores nothing`, async () => {
+    const name = `e2e-upload-${who.replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "")}-${RUN}`;
+    const fd = new FormData();
+    fd.append("file", new Blob([await noisePng()], { type: "image/png" }), `${name}.png`);
+    const res = await fetch(BASE + "/studio/assets", { method: "POST", redirect: "manual", headers: { origin, ...(token ? { cookie: `${COOKIE}=${token}` } : {}) }, body: fd });
+    const text = await res.text();
+    const stored = (await (await get("/studio/new", tokens.owner)).text()).includes(name);
+    if (control) {
+      assert(res.status === 201 && stored, `the owner upload was not stored (status ${res.status}), so the denials above prove nothing`);
+      controlAsset = JSON.parse(text).asset;
+    } else assert(!stored, `the image was stored! (status ${res.status})`);
+  });
+}
+
+await check("owner", "an image an article shows can't be deleted, nor deleted from another site", async () => {
+  const id = mediaUrl.slice(7, -5);
+  const inUse = await get(`/studio/assets?id=${id}`, tokens.owner, { method: "DELETE" });
+  assert(inUse.status === 409 && (await inUse.text()).includes(`E2E thread test ${RUN}`), `in-use delete gave ${inUse.status}`);
+  const cross = await get(`/studio/assets?id=${controlAsset?.id}`, tokens.owner, { method: "DELETE", headers: { origin: "https://evil.example" } });
+  assert(cross.status === 403, `cross-site delete gave ${cross.status}`);
+  assert((await get(mediaUrl)).status === 200 && (await get(`/media/${controlAsset?.id}.webp`)).status === 200, "an image went");
 });
 
 // ── uploads ────────────────────────────────────────────────────────────────
@@ -873,6 +990,18 @@ await check("owner", "deleting removes the article and its pin", async () => {
   assert((await get(`/blog/${NEW_SLUG}`)).status === 404, "article page still served");
 });
 
+await check("owner", "once no article shows an image, the shelf deletes it", async () => {
+  await op.goto(BASE + "/studio/new", { waitUntil: "load" });
+  const id = mediaUrl.slice(7, -5);
+  const btn = await op.waitForSelector(`.st-asset[data-id="${id}"] .st-chip-danger`, { timeout: 10_000 }).catch(() => null);
+  assert(btn, "the image is not on the shelf");
+  await btn.click();
+  await op.waitForSelector(`.st-asset[data-id="${id}"]`, { state: "detached", timeout: 10_000 });
+  assert((await get(mediaUrl)).status === 404, "the image is still served");
+  const res = await get(`/studio/assets?id=${controlAsset?.id}`, tokens.owner, { method: "DELETE" });
+  assert(res.status === 200 && (await get(`/media/${controlAsset?.id}.webp`)).status === 404, `control image delete gave ${res.status}`);
+});
+
 await check("hygiene", "no JavaScript errors during the run", async () => {
   assert(jsErrors.length === 0, jsErrors.join("\n      "));
 });
@@ -883,6 +1012,9 @@ await browser.close();
 if (!useDb) {
   const left = readdirSync(path.join(ROOT, "content/articles")).filter((f) => f.startsWith("e2e-"));
   if (left.length) console.log(`\n  note: leftover test files: ${left.join(", ")}`);
+  const assetsDir = path.join(ROOT, "content/assets");
+  const stray = existsSync(assetsDir) ? readdirSync(assetsDir).filter((f) => f.endsWith(".json") && readFileSync(path.join(assetsDir, f), "utf8").includes('"e2e-')) : [];
+  if (stray.length) console.log(`\n  note: leftover test images: ${stray.join(", ")}`);
 }
 
 const failed = results.filter((r) => !r.ok);

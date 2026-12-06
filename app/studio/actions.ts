@@ -28,6 +28,18 @@ const str = (fd: FormData, k: string) => {
   return typeof v === "string" ? v : "";
 };
 
+const all = (fd: FormData, k: string) => fd.getAll(k).map((v) => (typeof v === "string" ? v.trim() : ""));
+
+/** the sources rows, in order; a row left completely empty is dropped, and a
+    link without a title is titled by the link */
+function readSources(fd: FormData) {
+  const [titles, urls, bys, notes] = ["source-title", "source-url", "source-by", "source-note"].map((k) => all(fd, k));
+  return titles
+    .map((t, i) => ({ title: t || urls[i] || "", url: urls[i] ?? "", by: bys[i] ?? "", note: notes[i] ?? "" }))
+    .filter((s) => s.title || s.url || s.by || s.note)
+    .map(({ url, ...s }) => (url ? { ...s, url } : s));
+}
+
 function readForm(fd: FormData, slug: string) {
   const connect = fd.getAll("connect").filter((v): v is string => typeof v === "string");
   const readMins = str(fd, "readMins").trim();
@@ -53,7 +65,19 @@ function readForm(fd: FormData, slug: string) {
     featured: fd.get("featured") === "on",
     status: str(fd, "status"),
     body: str(fd, "body").replace(/\r\n?/g, "\n"),
+    sources: readSources(fd),
   };
+}
+
+const SOURCE_FIELD: Record<string, string> = { title: "title", url: "link", by: "by", note: "note" };
+
+/** field errors, with a source's problem named by its number: "Source 2, link: a full http(s) link" */
+function fieldErrorsOf(error: z.ZodError): NonNullable<SaveState>["fieldErrors"] {
+  const fe = z.flattenError(error).fieldErrors as NonNullable<NonNullable<SaveState>["fieldErrors"]>;
+  const src = error.issues
+    .filter((i) => i.path[0] === "sources")
+    .map((i) => (typeof i.path[1] === "number" ? `Source ${i.path[1] + 1}${i.path[2] ? `, ${SOURCE_FIELD[String(i.path[2])] ?? String(i.path[2])}` : ""}: ${i.message}` : i.message));
+  return src.length ? { ...fe, sources: src } : fe;
 }
 
 function refresh(slug: string) {
@@ -71,7 +95,7 @@ export async function saveArticle(_prev: SaveState, formData: FormData): Promise
   const slugRaw = editing ? str(formData, "originalSlug") : str(formData, "slug").trim();
   const parsed = articleSchema.safeParse(readForm(formData, slugRaw));
   if (!parsed.success) {
-    return { formError: "Some fields need another look.", fieldErrors: z.flattenError(parsed.error).fieldErrors as NonNullable<SaveState>["fieldErrors"] };
+    return { formError: "Some fields need another look.", fieldErrors: fieldErrorsOf(parsed.error) };
   }
   const article = parsed.data as Article;
 

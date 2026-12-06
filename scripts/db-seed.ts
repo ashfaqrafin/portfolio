@@ -32,9 +32,10 @@ try {
       featured: a.featured,
       status: a.status,
       body: a.body,
+      sources: sql.json(a.sources),
     };
     const res = overwrite
-      ? await sql`insert into articles ${sql(row)} on conflict (slug) do update set ${sql(row, "title", "excerpt", "date", "read_mins", "topic", "tags", "connects_to", "featured", "status", "body")}, updated_at = now() returning slug`
+      ? await sql`insert into articles ${sql(row)} on conflict (slug) do update set ${sql(row, "title", "excerpt", "date", "read_mins", "topic", "tags", "connects_to", "featured", "status", "body", "sources")}, updated_at = now() returning slug`
       : await sql`insert into articles ${sql(row)} on conflict (slug) do nothing returning slug`;
     if (res.length) inserted++;
     else kept++;

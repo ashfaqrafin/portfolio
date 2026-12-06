@@ -8,7 +8,9 @@ import { TOPIC_ANNOT, TOPIC_LABEL } from "@/lib/blog/topics";
 import { LIFT_UP, liftName } from "../threadboard/lift";
 import Markdown from "../threadboard/Markdown";
 import "./article.css";
+import ArticleTools from "./ArticleTools";
 import ReadingProgress from "./ReadingProgress";
+import SourceList from "./SourceList";
 
 /* The full article page. Links to other articles are plain <a> on purpose: a
    <Link> to /blog/<slug> would be intercepted into the quick-read popup.
@@ -22,9 +24,12 @@ export default function ArticleView({ data }: { data: ArticlePageData }) {
     <>
       <ReadingProgress target=".art" />
       <article className="sheet art" data-topic={a.topic} data-no-cut>
-        <Link className="art-back stitch" href="/blog">
-          <span aria-hidden="true">&larr;</span> back to the board
-        </Link>
+        <div className="art-top">
+          <Link className="art-back stitch" href="/blog">
+            <span aria-hidden="true">&larr;</span> back to the board
+          </Link>
+          <ArticleTools slug={a.slug} />
+        </div>
 
         <ViewTransition name={liftName(a.slug)} share={LIFT_UP} default="none">
           <header className="art-head">
@@ -54,6 +59,8 @@ export default function ArticleView({ data }: { data: ArticlePageData }) {
         </ViewTransition>
 
         <Markdown source={fullBody(a.body)} className="md art-body" />
+
+        <SourceList sources={a.sources} className="art-sources" />
 
         <footer className="art-foot">
           <p className="art-sign">

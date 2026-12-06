@@ -1,15 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { Asset } from "@/lib/assets/types";
+import { afterRemoval, afterSwap, citation, imageMarkdown, renumberCites, splice } from "@/lib/blog/cites";
 import { formatDate } from "@/lib/blog/format";
 import { buildGraph, REL_LABEL, relationsOf } from "@/lib/blog/graph";
 import { quickRead, suggestReadMins, wordCount } from "@/lib/blog/quickread";
 import { slugify } from "@/lib/blog/slug";
 import { TOPIC_LABEL, TOPIC_SKIN, TOPICS } from "@/lib/blog/topics";
-import type { Article, ArticleMeta, ThreadKind, Topic } from "@/lib/blog/types";
+import type { Article, ArticleMeta, Source, ThreadKind, Topic } from "@/lib/blog/types";
+import { serializeArticle } from "@/lib/store/markdown-file";
+import SourceList from "../components/blog/SourceList";
 import Markdown from "../components/threadboard/Markdown";
 import { saveArticle, type SaveState } from "./actions";
+import AssetShelf from "./AssetShelf";
+import SourcesField, { type SourceRow } from "./SourcesField";
+import { isImageFile, uploadImage, withUrl, type ShelfAsset } from "./upload";
 
 export type EditorArticle = Article;
 
@@ -28,7 +35,20 @@ function Field({ label, name, errors, hint, children }: { label: string; name: s
   );
 }
 
-export default function Editor({ mode, initial, others }: { mode: "create" | "edit"; initial: EditorArticle; others: ArticleMeta[] }) {
+let rowKey = 0;
+const toRow = (s: Partial<Source> = {}): SourceRow => ({ key: ++rowKey, title: s.title ?? "", url: s.url ?? "", by: s.by ?? "", note: s.note ?? "" });
+
+export default function Editor({
+  mode,
+  initial,
+  others,
+  assets: initialAssets,
+}: {
+  mode: "create" | "edit";
+  initial: EditorArticle;
+  others: ArticleMeta[];
+  assets: Asset[];
+}) {
   const [state, formAction, pending] = useActionState<SaveState, FormData>(saveArticle, null);
   const fe = state?.fieldErrors ?? {};
 
@@ -47,6 +67,11 @@ export default function Editor({ mode, initial, others }: { mode: "create" | "ed
     Object.fromEntries(initial.connectsTo.map((c) => [c.slug, { kind: c.kind, note: c.note ?? "" }])),
   );
   const [tab, setTab] = useState<"write" | "preview">("write");
+  const [sources, setSources] = useState<SourceRow[]>(() => initial.sources.map(toRow));
+  const [assets, setAssets] = useState<ShelfAsset[]>(() => initialAssets.map(withUrl));
+  const [uploading, setUploading] = useState(0);
+  const [shelfError, setShelfError] = useState<string | null>(null);
+  const [dropping, setDropping] = useState(false);
 
   const effSlug = mode === "edit" ? initial.slug : slugTouched ? slug : slugify(title);
   const tagList = useMemo(
@@ -56,6 +81,112 @@ export default function Editor({ mode, initial, others }: { mode: "create" | "ed
   const suggested = suggestReadMins(body);
   const words = wordCount(body);
   const newestFirst = useMemo(() => [...others].sort((a, b) => (a.date < b.date ? 1 : -1)), [others]);
+
+  /* ── the body: insertions land at the caret, and the caret stays put ── */
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const caretAfter = useRef<[number, number] | null>(null);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (el && caretAfter.current) el.setSelectionRange(...caretAfter.current);
+    caretAfter.current = null;
+  }, [body]);
+
+  /** insert at the caret (or over the selection); a block gets its own paragraph */
+  const insert = (text: string, block: boolean) => {
+    const el = bodyRef.current;
+    setBody((b) => {
+      const s0 = el ? Math.min(el.selectionStart, b.length) : b.length;
+      const e0 = el ? Math.min(el.selectionEnd, b.length) : b.length;
+      const { value, caret } = splice(b.slice(0, s0), text, b.slice(e0), block);
+      caretAfter.current = [caret, caret];
+      return value;
+    });
+    setTab("write");
+    requestAnimationFrame(() => el?.focus());
+  };
+
+  /** swap one exact piece of text for another, keeping the caret where the writer left it */
+  const replaceText = (from: string, to: string) => {
+    const el = bodyRef.current;
+    setBody((b) => {
+      const i = b.indexOf(from);
+      if (i < 0) return b;
+      if (el && document.activeElement === el) {
+        const shift = (p: number) => (p <= i ? p : p >= i + from.length ? p + to.length - from.length : i + to.length);
+        caretAfter.current = [shift(el.selectionStart), shift(el.selectionEnd)];
+      }
+      return b.slice(0, i) + to + b.slice(i + from.length);
+    });
+  };
+
+  /* ── images ── */
+  const uploadSeq = useRef(0);
+  const upload = (files: File[], into: "body" | "shelf") => {
+    const imgs = files.filter(isImageFile);
+    if (!imgs.length) return;
+    setShelfError(null);
+    const jobs = imgs.map((f) => ({ f, hold: into === "body" ? `![Uploading ${f.name.replace(/[[\]]/g, "")} (${++uploadSeq.current})…]()` : "" }));
+    if (into === "body") insert(jobs.map((j) => j.hold).join("\n\n"), true);
+    setUploading((n) => n + jobs.length);
+    for (const { f, hold } of jobs) {
+      uploadImage(f)
+        .then((a) => {
+          setAssets((list) => [a, ...list.filter((x) => x.id !== a.id)]);
+          if (hold) replaceText(hold, imageMarkdown(a.name, a.url));
+        })
+        .catch((err: Error) => {
+          setShelfError(err.message);
+          if (hold) replaceText(hold, "");
+        })
+        .finally(() => setUploading((n) => n - 1));
+    }
+  };
+
+  /* ── sources ── */
+  const cleanSources = useMemo(
+    () =>
+      sources
+        .map((r) => ({ title: r.title.trim() || r.url.trim(), url: r.url.trim(), by: r.by.trim(), note: r.note.trim() }))
+        .filter((r) => r.title || r.by || r.note)
+        .map((r): Source => Object.fromEntries(Object.entries(r).filter(([, v]) => v)) as Source),
+    [sources],
+  );
+  const removeSource = (n: number) => {
+    setSources((rows) => rows.filter((_, i) => i !== n - 1));
+    setBody((b) => renumberCites(b, afterRemoval(n)));
+  };
+  const swapSources = (a: number, b: number) => {
+    setSources((rows) => {
+      const next = [...rows];
+      [next[a - 1], next[b - 1]] = [next[b - 1], next[a - 1]];
+      return next;
+    });
+    setBody((t) => renumberCites(t, afterSwap(a, b)));
+  };
+
+  /* ── the article as a file: what's on screen now, saved or not ── */
+  const download = () => {
+    const a: Article = {
+      slug: effSlug || "untitled",
+      title,
+      excerpt,
+      date,
+      readMins: Number(readMins) || suggested,
+      topic,
+      tags: tagList,
+      connectsTo: Object.entries(links).map(([s, v]) => (v.note ? { slug: s, kind: v.kind, note: v.note } : { slug: s, kind: v.kind })),
+      featured,
+      status,
+      body,
+      sources: cleanSources,
+    };
+    const url = URL.createObjectURL(new Blob([serializeArticle(a)], { type: "text/markdown;charset=utf-8" }));
+    const link = Object.assign(document.createElement("a"), { href: url, download: `${a.slug}.md` });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   // live thread preview: the same rules the board uses, over the published articles plus this one
   const preview = useMemo(() => {
@@ -187,15 +318,36 @@ export default function Editor({ mode, initial, others }: { mode: "create" | "ed
             </button>
           </div>
           <textarea
+            ref={bodyRef}
             id="f-body"
             name="body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
+            onDragOver={(e) => {
+              if (![...e.dataTransfer.types].includes("Files")) return;
+              e.preventDefault();
+              setDropping(true);
+            }}
+            onDragLeave={() => setDropping(false)}
+            onDrop={(e) => {
+              setDropping(false);
+              const files = [...e.dataTransfer.files];
+              if (!files.some(isImageFile)) return;
+              e.preventDefault();
+              upload(files, "body");
+            }}
+            onPaste={(e) => {
+              const files = [...e.clipboardData.files];
+              if (!files.some(isImageFile)) return;
+              e.preventDefault();
+              upload(files, "body");
+            }}
             rows={22}
             maxLength={100_000}
             className="st-input st-body"
+            data-dropping={dropping ? "" : undefined}
             hidden={tab !== "write"}
-            placeholder={"Markdown. The first two paragraphs, or everything before a line with <!--more-->, become the quick read."}
+            placeholder={"Markdown. The first two paragraphs, or everything before a line with <!--more-->, become the quick read.\n\nDrop or paste an image here to upload it."}
           />
           {tab === "preview" && (
             <div className="st-preview">
@@ -203,10 +355,12 @@ export default function Editor({ mode, initial, others }: { mode: "create" | "ed
               <Markdown source={quickRead(body) || "_Nothing yet._"} />
               <p className="st-preview-k">Full article</p>
               <Markdown source={body.replace(/^[ \t]*<!--\s*more\s*-->[ \t]*$/im, "") || "_Nothing yet._"} />
+              <SourceList sources={cleanSources} className="st-preview-srcs" />
             </div>
           )}
           <p className="st-hint">
-            {body.length.toLocaleString("en")}/100,000 &middot; raw HTML is ignored &middot; add <code>&lt;!--more--&gt;</code> on its own line to end the quick read
+            {body.length.toLocaleString("en")}/100,000 &middot; raw HTML is ignored &middot; add <code>&lt;!--more--&gt;</code> on its own line to end the quick read &middot; drop or paste
+            images to upload them
           </p>
           {fe.body?.map((e) => (
             <p key={e} className="st-err">
@@ -215,17 +369,42 @@ export default function Editor({ mode, initial, others }: { mode: "create" | "ed
           ))}
         </div>
 
+        <SourcesField
+          rows={sources}
+          body={body}
+          errors={fe.sources}
+          onChange={(key, patch) => setSources((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)))}
+          onCite={(n) => insert(citation(n), false)}
+          onRemove={removeSource}
+          onSwap={swapSources}
+          onAdd={() => setSources((rows) => [...rows, toRow()])}
+        />
+
         <div className="st-submit">
-          <button type="submit" className="st-btn st-primary" disabled={pending}>
-            {pending ? "Saving…" : status === "published" ? "Save & publish" : "Save draft"}
+          <button type="submit" className="st-btn st-primary" disabled={pending || uploading > 0}>
+            {pending ? "Saving…" : uploading > 0 ? "Uploading images…" : status === "published" ? "Save & publish" : "Save draft"}
           </button>
           <Link className="st-link" href="/studio">
             Cancel
           </Link>
+          <button type="button" className="st-link st-download" onClick={download} title="This article as it is on screen, saved or not, as a Markdown file the importer reads back">
+            Download .md
+          </button>
         </div>
       </div>
 
       <aside className="st-side">
+        <AssetShelf
+          assets={assets}
+          body={body}
+          busy={uploading}
+          error={shelfError}
+          onUpload={(files) => upload(files, "shelf")}
+          onInsert={(md) => insert(md, true)}
+          onDeleted={(id) => setAssets((list) => list.filter((a) => a.id !== id))}
+          onError={setShelfError}
+        />
+
         <section className="sheet st-sheet st-threads" aria-labelledby="st-threads-h">
           <h2 className="st-h2" id="st-threads-h">
             Thread preview

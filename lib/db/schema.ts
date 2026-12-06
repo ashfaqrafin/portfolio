@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import type { Connection } from "../blog/types";
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { Connection, Source } from "../blog/types";
 
-/* Mirrors db/migrations/0001_articles.sql. The SQL file is the source of truth for the database. */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/* Mirrors db/migrations/0001_articles.sql and 0005_sources_assets.sql. The SQL files are the source of truth for the database. */
 export const articles = pgTable(
   "articles",
   {
@@ -17,6 +19,7 @@ export const articles = pgTable(
     featured: boolean("featured").notNull().default(false),
     status: text("status").notNull(),
     body: text("body").notNull(),
+    sources: jsonb("sources").$type<Source[]>().notNull().default(sql`'[]'`),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -39,4 +42,19 @@ export const messages = pgTable(
     message: text("message").notNull(),
   },
   (t) => [index("messages_created_idx").on(t.createdAt), check("messages_via_check", sql`${t.via} in ('email','whatsapp','social','linkedin')`)],
+);
+
+/* Mirrors db/migrations/0005_sources_assets.sql: images for articles, already resized to WebP. */
+export const assets = pgTable(
+  "assets",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull().default(""),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    size: integer("size").notNull(),
+    data: bytea("data").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("assets_created_idx").on(t.createdAt)],
 );

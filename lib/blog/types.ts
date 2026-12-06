@@ -11,6 +11,16 @@ export type Connection = {
   note?: string;
 };
 
+/** A reference the article draws on. Numbered in order; the body cites one as [n](#src-n). */
+export type Source = {
+  title: string;
+  /** http(s) only */
+  url?: string;
+  /** author, publisher or site */
+  by?: string;
+  note?: string;
+};
+
 export type Article = {
   slug: string;
   title: string;
@@ -24,10 +34,11 @@ export type Article = {
   featured: boolean;
   status: Status;
   body: string;
+  sources: Source[];
 };
 
-/** An article without its body: what the board and the graph need. */
-export type ArticleMeta = Omit<Article, "body">;
+/** An article without its body or sources: what the board and the graph need. */
+export type ArticleMeta = Omit<Article, "body" | "sources">;
 
 export type EdgeKind = ThreadKind | "topic";
 

@@ -8,11 +8,15 @@ Articles are pins on a thread board. Related pieces are tied together by threads
 | --- | --- |
 | `/` (below the hero) and `/blog` | The board. It also has a list view, and it works without JavaScript because every pin is a real link |
 | `/blog/<slug>` | The full article. A direct visit, a refresh or a shared link always shows the full page |
+| `/blog/<slug>/download` | The published article as a Markdown file (the page's **Markdown ↓**). **PDF ↓** opens the print dialog, and the print stylesheet in `article.css` leaves only the article |
+| `/media/<id>.webp` | Images uploaded in the studio. Public, and cached for good: the id is a content hash plus the pixel size |
 | `app/@modal/(.)blog/[slug]` | The quick-read popup. It only appears when you click a pin inside the app |
 | `/signin`, `/studio`, `/studio/new`, `/studio/import`, `/studio/<slug>`, `/studio/inbox` | Owner-only publishing and the contact inbox. The public site never links here |
 | `lib/blog/` | Framework-agnostic rules: thread graph (`graph.ts`), deterministic layout (`layout.ts`), quick read, schema |
 | `app/components/threadboard/` | The board, the reader popup and Markdown rendering (plain CSS under `.tb` and `.tbr`) |
 | `lib/store/` | Storage behind one `ArticleStore` interface. `index.ts` picks Postgres when `DATABASE_URL` is set and the Markdown files in `content/articles/` otherwise |
+| `lib/assets/` | Studio images: sharp re-encodes every upload (`process.ts`), and the same switch stores them in Postgres or in `content/assets/` |
+| `app/studio/assets/route.ts` | Owner-only image upload (POST) and delete (DELETE) |
 
 ## How threads are decided
 
@@ -47,6 +51,17 @@ Tested with 107 articles (seven sheets): the end-to-end suite passes on that arc
   - Each file goes through the same validation as the editor, and the page reports what happened to each one.
 - **As files** (local development only): add `content/articles/<slug>.md` with frontmatter like the existing files. The dev server caches reads, so restart it after editing a file by hand.
 - **Quick read:** everything before a line containing only `<!--more-->`, or the first two paragraphs if there is no marker.
+- **Sources:** the editor's **Sources** section lists what a piece draws on (title, optional http(s) link, author or publisher, note; up to 40). They show, numbered, under the article.
+  - **Citing:** put the caret in the body and press a source's **cite**. That inserts `[n](#src-n)`, which renders as a superscript `[n]` linking to source n.
+  - **Renumbering:** moving a source up or down renumbers its citations; removing one also removes its citations.
+  - **In files:** sources are a `sources:` list in the frontmatter (`title`, `url`, `by`, `note`). The importer also accepts bare links.
+- **Images:** upload them on the editor's **Images** shelf, or drop or paste them straight onto the body (they land where the caret is).
+  - **Processing:** PNG, JPEG, WebP, GIF (animation kept), AVIF and SVG, up to 4 MB each (bigger photos are scaled down in the browser first). Every upload is re-encoded to WebP, at most 2000 px on its longest side, upright and with EXIF (including location) removed.
+  - **Captions:** `![alt](/media/… "caption")`. The text in quotes is the caption under the image.
+  - **Side by side:** images on the same line of Markdown sit next to each other.
+  - **Deleting:** the shelf refuses to delete an image a saved article still shows.
+  - **Privacy:** an image's URL is public as soon as it's uploaded, even if it's only used in a draft.
+- **Download:** the editor's **Download .md** saves the article as it is on screen (saved or not) in the import format. Readers get **Markdown ↓** and **PDF ↓** on every article page.
 - **No raw HTML:** it is ignored, and unsafe link schemes are stripped.
 
 The 17 published articles and one draft in `content/articles/` are placeholders. Replace them with real posts.
@@ -73,7 +88,7 @@ npm run test:rule        # the owner rule fails closed
 npm run test:unit        # graph, layout, quick read, schema
 npm run build
 npm start &              # a production build, in another shell:
-npm run test:e2e         # 46 checks: reading flow, board sheets, drafts, access, owner flow, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
+npm run test:e2e         # 70 checks: reading flow, board sheets, drafts, access, owner flow, sources, images, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
 ```
 
 `test:e2e` reads `AUTH_SECRET` and `OWNER_GITHUB_ID` from `.env.local` (or the environment) and mints fresh session cookies through `scripts/mint-session.mjs`. Set `BASE_URL` if the server isn't on port 3000, and `DATABASE_URL` when the server runs on Postgres.
@@ -81,7 +96,7 @@ npm run test:e2e         # 46 checks: reading flow, board sheets, drafts, access
 ## Production (Vercel + Postgres)
 
 1. Create a Postgres database (Neon, Supabase or Vercel Postgres) and set `DATABASE_URL` (server-only).
-2. Create the table and copy the Markdown articles into it:
+2. Create the tables and copy the Markdown articles into it (on a site that's already live, run `db:migrate` before deploying code that adds a migration, such as `0005_sources_assets.sql`):
    - `DATABASE_URL=... npm run db:migrate`
    - `DATABASE_URL=... npm run db:seed` (existing rows are kept; pass `-- --overwrite` to replace them)
 3. Set `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `OWNER_GITHUB_ID` and `DATABASE_URL` for **Production** only. Preview deployments get no owner variables.
@@ -102,9 +117,9 @@ npm run test:e2e         # 46 checks: reading flow, board sheets, drafts, access
 
 ## Security model (three gates)
 
-1. **`proxy.ts`:** sends anyone without an owner session from `/studio/*` to `/signin`.
+1. **`proxy.ts`:** sends anyone without an owner session from `/studio/*` to `/signin`. That includes the image upload route, `/studio/assets`.
 2. **Each studio page:** calls `isOwner()` again and redirects if it fails.
-3. **`await requireOwner()`:** the first statement of every server action. This is the gate that protects the data. Actions can be POSTed to any URL, so the e2e suite replays the owner's save request to `/blog` with no cookie, a stranger's session and a forged session, then runs a control replay with the owner's session.
+3. **`await requireOwner()`:** the first statement of every server action, and of every route handler under `app/studio/` (`npm run check:guards` enforces both). This is the gate that protects the data. The image route also refuses requests whose `Origin` is another site. Actions can be POSTed to any URL, so the e2e suite replays the owner's save request to `/blog` with no cookie, a stranger's session and a forged session, then runs a control replay with the owner's session.
 
 Sessions are JWTs with an absolute lifetime of 8 hours. The session callback re-checks the numeric GitHub id on every request, so removing `OWNER_GITHUB_ID` locks everyone out immediately. Rotating `AUTH_SECRET` signs everyone out.
 

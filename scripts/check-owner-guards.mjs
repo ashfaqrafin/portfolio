@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-/* CI guard: every server action must begin with `await requireOwner()`.
+/* CI guard: every server action, and every route handler under app/studio, must
+   begin with `await requireOwner()`.
 
    Scans app/ and lib/ for modules with a top-level "use server" directive and for
-   functions with an inline "use server" directive, and fails when one of those
-   functions does not start with exactly `await requireOwner();`.
+   functions with an inline "use server" directive, and app/studio for route.ts
+   files, and fails when one of those functions does not start with exactly
+   `await requireOwner();`.
    Allow-listed (public by necessity): signOutAction, signInWithGitHub. */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -64,11 +66,34 @@ function check(name, fn, rel) {
   else checked.push(`${rel}#${name}`);
 }
 
+const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
+
 for (const dir of DIRS) {
   for (const file of walk(path.join(ROOT, dir))) {
     const text = readFileSync(file, "utf8");
-    if (!text.includes("use server")) continue;
     const rel = path.relative(ROOT, file).split(path.sep).join("/");
+
+    // studio route handlers: proxy.ts redirects strangers, but the handler checks again
+    if (/^app\/studio\/(.+\/)?route\.(ts|js|mjs)$/.test(rel)) {
+      const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+      for (const s of sf.statements) {
+        const exported = s.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+        if (!exported) continue;
+        if (ts.isFunctionDeclaration(s) && METHODS.has(s.name?.text ?? "")) check(s.name.text, s, rel);
+        else if (ts.isVariableStatement(s)) {
+          for (const d of s.declarationList.declarations) {
+            if (!METHODS.has(d.name.getText(sf))) continue;
+            const init = d.initializer;
+            if (init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init))) check(d.name.getText(sf), init, rel);
+            else failures.push(`${rel}: handler "${d.name.getText(sf)}" is not a function it can check`);
+          }
+        } else if (ts.isExportDeclaration(s)) {
+          failures.push(`${rel}: re-exports from a studio route are not allowed (they hide the guard)`);
+        }
+      }
+    }
+
+    if (!text.includes("use server")) continue;
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 
     if (hasUseServer(sf.statements)) {
@@ -103,6 +128,7 @@ for (const dir of DIRS) {
 }
 
 if (!checked.some((c) => c.startsWith("app/studio/actions.ts#save"))) failures.push("sanity: did not find the studio's save action; is the scan broken?");
+if (!checked.includes("app/studio/assets/route.ts#POST")) failures.push("sanity: did not find the studio's image upload handler; is the scan broken?");
 
 for (const c of checked) console.log(`  ok  ${c}`);
 if (failures.length) {
@@ -110,4 +136,4 @@ if (failures.length) {
   console.error(`\ncheck:guards failed: ${failures.length} problem(s)`);
   process.exit(1);
 }
-console.log(`\ncheck:guards passed: ${checked.length} server action(s) checked`);
+console.log(`\ncheck:guards passed: ${checked.length} server action(s) and studio handler(s) checked`);

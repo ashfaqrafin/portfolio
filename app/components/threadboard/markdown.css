@@ -202,6 +202,54 @@
   border: 1.6px solid var(--ink);
 }
 
+/* figures: an image, and its caption from the image's title */
+.md-fig {
+  display: block;
+  margin: 0;
+  text-align: center;
+}
+.md-fig img {
+  display: block;
+  margin: 0 auto;
+  background: var(--note);
+}
+.md-figcap {
+  display: block;
+  margin-top: 0.6em;
+  font-family: var(--font-hand), cursive;
+  font-size: 1.2em;
+  line-height: 1.1;
+  color: var(--thread);
+  text-wrap: balance;
+}
+/* images on one line of Markdown (one paragraph) sit side by side */
+.md p:has(> .md-fig + .md-fig) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  align-items: start;
+  gap: 1em;
+}
+.md p:has(> .md-fig + .md-fig) .md-fig img {
+  width: 100%;
+}
+/* citations: [n] pointing at the numbered sources under the article */
+.md-cite {
+  margin-left: 0.08em;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.62em;
+  line-height: 0;
+  letter-spacing: 0.02em;
+}
+.md .md-cite a {
+  color: var(--thread);
+  text-decoration: none;
+}
+.md .md-cite a:hover,
+.md .md-cite a:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 /* the quick read inside a terminal popup */
 .tbr-sheet[data-topic="linux"] .md :not(pre) > code {
   background: rgba(243, 227, 223, 0.12);

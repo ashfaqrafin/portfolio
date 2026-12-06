@@ -41,6 +41,9 @@ export function quickIsWhole(body: string) {
 export function wordCount(md: string) {
   return md
     .replace(/```[\s\S]*?```/g, " ")
+    // images and citations are not words read
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[[^\]]*\]\(#src-\d+\)/g, " ")
     .replace(/[#>*_`~\-|[\]()!]/g, " ")
     .split(/\s+/)
     .filter(Boolean).length;

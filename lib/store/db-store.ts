@@ -21,6 +21,7 @@ function toArticle(r: ArticleRow): Article {
     featured: r.featured,
     status: r.status as Status,
     body: r.body,
+    sources: r.sources ?? [],
   };
 }
 
@@ -37,6 +38,7 @@ function toRow(a: Article) {
     featured: a.featured,
     status: a.status,
     body: a.body,
+    sources: a.sources,
   };
 }
 

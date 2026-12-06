@@ -24,6 +24,29 @@ export const connectionSchema = z.strictObject({
   note: z.string().trim().max(60).optional(),
 });
 
+const optText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => v || undefined);
+
+export const SOURCES_MAX = 40;
+
+export const sourceSchema = z
+  .strictObject({
+    title: z.string().trim().min(1, "a title is required").max(200),
+    url: z
+      .url({ protocol: /^https?$/, error: "a full http(s) link" })
+      .max(2000)
+      .optional(),
+    by: optText(120),
+    note: optText(200),
+  })
+  // drop empty optional keys, so files and rows never carry `url: undefined`
+  .transform((s) => Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined)) as typeof s);
+
 export const articleSchema = z.strictObject({
   slug: slugSchema,
   title: z.string().trim().min(1, "required").max(140),
@@ -44,6 +67,7 @@ export const articleSchema = z.strictObject({
   featured: z.boolean().default(false),
   status: z.enum(["draft", "published"]),
   body: z.string().max(100_000),
+  sources: z.array(sourceSchema).max(SOURCES_MAX, `at most ${SOURCES_MAX} sources`).default([]),
 });
 
 export type ArticleInput = z.infer<typeof articleSchema>;
