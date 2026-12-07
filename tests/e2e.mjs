@@ -831,6 +831,38 @@ await check("owner", "the editor downloads the article as it stands, as a file t
   }
 });
 
+await check("owner", "the editor saves the article as it stands as a PDF: the print dialog gets just the article", async () => {
+  // the real dialog would block the test: record the call; the test closes it below
+  await op.evaluate(() => {
+    window.__printed = null;
+    window.print = () => {
+      window.__printed = {
+        title: document.title,
+        imgs: [...document.querySelectorAll(".st-print img")].map((i) => i.complete && i.naturalWidth > 0),
+      };
+    };
+  });
+  await op.click('[data-testid="download-pdf"]');
+  await op.waitForFunction(() => window.__printed, null, { timeout: 15_000 });
+  await op.emulateMedia({ media: "print" });
+  const paper = await op.evaluate(() => ({
+    printed: window.__printed,
+    title: document.querySelector(".st-print .art-title")?.textContent,
+    refs: !!document.querySelector(".st-print .art-refs #src-1"),
+    studioHidden: getComputedStyle(document.querySelector("main.st")).display === "none",
+    shown: getComputedStyle(document.querySelector(".st-print")).display !== "none",
+  }));
+  await op.emulateMedia({ media: "screen" });
+  await op.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  assert(paper.printed.title === NEW_SLUG, `the PDF would be named ${paper.printed.title}`);
+  assert(paper.printed.imgs.length === 1 && paper.printed.imgs[0], "the image wasn't loaded before printing");
+  assert(paper.title?.endsWith(`E2E thread test ${RUN}`) && paper.refs, `on paper: title ${JSON.stringify(paper.title)}, references ${paper.refs}`);
+  assert(paper.studioHidden && paper.shown, `on paper: studio hidden ${paper.studioHidden}, article shown ${paper.shown}`);
+  await op.waitForSelector('[data-testid="print-article"]', { state: "detached", timeout: 5000 });
+  assert((await op.textContent('[data-testid="download-pdf"]')) === "Download PDF", "the button didn't come back");
+  assert(!(await op.evaluate(() => document.title)).startsWith(NEW_SLUG), "the page title wasn't put back");
+});
+
 await check("owner", "saving publishes the article and its pin appears on the board", async () => {
   await Promise.all([op.waitForURL(/\/studio\?saved=/, { timeout: 15_000 }), op.click('button[type="submit"].st-primary')]);
   assert((await studioSlugs()).includes(NEW_SLUG), "not in the store");

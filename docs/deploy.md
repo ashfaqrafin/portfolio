@@ -105,6 +105,7 @@ On the production URL:
   - **References:** numbered like a paper's, in the order the text cites them; **cite** puts a `[n]` in the text, and the links are listed on their own sheet under the article. **Move links into references** does the same for links already in the text.
   - **Images:** upload, drop or paste them; they're stored in Supabase as WebP and served from `/media/...`. Drag them into the text, or use **Arrange** to move them between paragraphs and set them wide, small, or left or right with the text wrapping round.
   - **Download .md:** the article as it is on screen, as a file the importer reads back.
+  - **Download PDF:** the article as it is on screen, laid out as the article page prints it; choose "Save as PDF" in the print dialog.
   - **Draft or Published:** drafts stay private. **Publish** on a draft in the list puts it live in one click; **Unpublish** takes a piece back to draft.
   - **Import .md:** upload up to 10 Markdown files at once.
   - **Inbox:** read and delete contact-form messages.

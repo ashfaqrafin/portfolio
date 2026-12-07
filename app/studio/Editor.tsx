@@ -19,6 +19,7 @@ import Markdown from "../components/threadboard/Markdown";
 import { saveArticle, type SaveState } from "./actions";
 import Arrange from "./Arrange";
 import AssetShelf from "./AssetShelf";
+import PrintArticle from "./PrintArticle";
 import SourcesField, { type SourceRow } from "./SourcesField";
 import { isImageFile, uploadImage, withUrl, type ShelfAsset } from "./upload";
 
@@ -71,6 +72,7 @@ export default function Editor({
     Object.fromEntries(initial.connectsTo.map((c) => [c.slug, { kind: c.kind, note: c.note ?? "" }])),
   );
   const [tab, setTab] = useState<"write" | "arrange" | "preview">("write");
+  const [printing, setPrinting] = useState<Article | null>(null);
   /** a shelf image chosen in Arrange, waiting for a gap */
   const [picked, setPicked] = useState<string | null>(null);
   const [refsNote, setRefsNote] = useState<string | null>(null);
@@ -199,21 +201,22 @@ export default function Editor({
   };
 
   /* ── the article as a file: what's on screen now, saved or not ── */
+  const current = (): Article => ({
+    slug: effSlug || "untitled",
+    title,
+    excerpt,
+    date,
+    readMins: Number(readMins) || suggested,
+    topic,
+    tags: tagList,
+    connectsTo: Object.entries(links).map(([s, v]) => (v.note ? { slug: s, kind: v.kind, note: v.note } : { slug: s, kind: v.kind })),
+    featured,
+    status,
+    body: numbered.body,
+    sources: numbered.items,
+  });
   const download = () => {
-    const a: Article = {
-      slug: effSlug || "untitled",
-      title,
-      excerpt,
-      date,
-      readMins: Number(readMins) || suggested,
-      topic,
-      tags: tagList,
-      connectsTo: Object.entries(links).map(([s, v]) => (v.note ? { slug: s, kind: v.kind, note: v.note } : { slug: s, kind: v.kind })),
-      featured,
-      status,
-      body: numbered.body,
-      sources: numbered.items,
-    };
+    const a = current();
     const url = URL.createObjectURL(new Blob([serializeArticle(a)], { type: "text/markdown;charset=utf-8" }));
     const link = Object.assign(document.createElement("a"), { href: url, download: `${a.slug}.md` });
     document.body.append(link);
@@ -441,6 +444,17 @@ export default function Editor({
           <button type="button" className="st-link st-download" onClick={download} title="This article as it is on screen, saved or not, as a Markdown file the importer reads back">
             Download .md
           </button>
+          <button
+            type="button"
+            className="st-link"
+            onClick={() => setPrinting(current())}
+            disabled={!!printing}
+            title="This article as it is on screen, saved or not, laid out as the article page prints it: choose “Save as PDF” in the print dialog"
+            data-testid="download-pdf"
+          >
+            {printing ? "Preparing PDF…" : "Download PDF"}
+          </button>
+          {printing && <PrintArticle article={printing} onDone={() => setPrinting(null)} />}
         </div>
       </div>
 

@@ -76,7 +76,7 @@ Tested with 107 articles (seven sheets): the end-to-end suite passes on that arc
   - **Side by side:** images on the same line of Markdown sit next to each other.
   - **Deleting:** the shelf refuses to delete an image a saved article still shows.
   - **Privacy:** an image's URL is public as soon as it's uploaded, even if it's only used in a draft.
-- **Download:** the editor's **Download .md** saves the article as it is on screen (saved or not) in the import format. Readers get **Markdown ↓** and **PDF ↓** on every article page.
+- **Download:** the editor's **Download .md** saves the article as it is on screen (saved or not) in the import format, and **Download PDF** opens the print dialog with just that article, laid out as the article page prints it (images, references on their own page, named after the slug): choose "Save as PDF". Readers get **Markdown ↓** and **PDF ↓** on every article page.
 - **No raw HTML:** it is ignored, and unsafe link schemes are stripped.
 
 The 17 published articles and one draft in `content/articles/` are placeholders. Replace them with real posts.
@@ -103,7 +103,7 @@ npm run test:rule        # the owner rule fails closed
 npm run test:unit        # graph, layout, quick read, schema
 npm run build
 npm start &              # a production build, in another shell:
-npm run test:e2e         # 74 checks: reading flow, board sheets, drafts, access, owner flow, publishing from the list, references, images and Arrange, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
+npm run test:e2e         # 75 checks: reading flow, board sheets, drafts, access, owner flow, publishing from the list, PDF from the editor, references, images and Arrange, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
 ```
 
 `test:e2e` reads `AUTH_SECRET` and `OWNER_GITHUB_ID` from `.env.local` (or the environment) and mints fresh session cookies through `scripts/mint-session.mjs`. Set `BASE_URL` if the server isn't on port 3000, and `DATABASE_URL` when the server runs on Postgres.

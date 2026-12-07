@@ -1290,3 +1290,22 @@
   color: var(--thread);
   overflow-wrap: anywhere;
 }
+
+/* "Download PDF": PrintArticle sits under <body> while the print dialog is
+   open; off screen it waits for its images, and on paper it's all there is */
+.st-print {
+  position: fixed;
+  top: 0;
+  left: -200vw;
+  width: min(900px, 100vw);
+  pointer-events: none;
+}
+@media print {
+  body:has(> .st-print) > :not(.st-print) {
+    display: none !important;
+  }
+  .st-print {
+    position: static;
+    width: auto;
+  }
+}
