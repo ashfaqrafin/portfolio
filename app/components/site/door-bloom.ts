@@ -22,7 +22,7 @@ const RED = "#c8102e"; // --flag
 const RIM = "120, 6, 26";
 const TAU = Math.PI * 2;
 /** ms from the rag to the corners */
-const SPREAD = 950;
+export const SPREAD = 950;
 /** ms for the water to clear the red off the world view's page */
 const CLEAR = 1000;
 

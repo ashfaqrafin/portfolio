@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { SCENES, sceneById } from "../film/scenes";
-import { goThrough, plainClick, prefetchWorld } from "./door-bloom";
+import { goThrough, plainClick, prefetchWorld, SPREAD } from "./door-bloom";
+import { LookoutSound } from "./lookout-sound";
 import "./lookout.css";
 
 /* The home page's last page, and its door to the world view: one panel of a
@@ -19,18 +20,33 @@ import "./lookout.css";
 
    Nothing of the drawing loads until it's near. It plays only while it's on
    screen, and not at all with reduced motion or with the browser asked to
-   save data: then it's its still. On a
-   phone the narration sits above and below the panel, and the marks are
-   numbers on the picture with their key underneath. */
+   save data: then it's its still. On a phone the narration sits above and
+   below the panel, and the marks are numbers on the picture with their key
+   underneath.
 
-/** where each mark sits on the drawing (% across, % down), what it opens,
-    and which way its label opens out (clear of the narration and the edges) */
-const MARKS = [
-  { scene: "no", x: 32.4, y: 25, note: "the first to say no", side: "right", up: false },
+   It has a sound, off until the visitor turns it on (lookout-sound.ts): the
+   crowd below singing the Internationale, heard from far off, coming nearer
+   on the wind as the scarf whips; going through, it comes close. */
+
+type Mark = {
+  scene: string;
+  /** where it sits on the drawing: % across, % down */
+  x: number;
+  y: number;
+  note: string;
+  /** which way its label opens out, clear of the narration and the edges */
+  side: "left" | "right";
+  up?: boolean;
+  /** a mark off to one side points at what it means: an inked arrow at this angle (deg, clockwise from 3 o'clock) */
+  lead?: number;
+};
+const MARKS: Mark[] = [
+  // in the sky beside him, not on him: his face stays clear
+  { scene: "no", x: 42, y: 16, note: "the first to say no", side: "right", lead: 168 },
   { scene: "all-of-us", x: 58.5, y: 88, note: "then two, then ten, then all of us", side: "left", up: true },
-  { scene: "still-here", x: 66.6, y: 61.5, note: "the flag he got up with", side: "left", up: false },
-  { scene: "one-table", x: 87, y: 55, note: "past the hills, one long table", side: "left", up: false },
-] as const;
+  { scene: "still-here", x: 66.6, y: 61.5, note: "the flag he got up with", side: "left" },
+  { scene: "one-table", x: 87, y: 55, note: "past the hills, one long table", side: "left" },
+];
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const marks = MARKS.map((m, i) => {
@@ -42,6 +58,25 @@ export default function Lookout() {
   const pageRef = useRef<HTMLDivElement>(null);
   const filmRef = useRef<HTMLVideoElement>(null);
   const going = useRef(false);
+  // the sound: made on the first "Sound on" (a click, which lets it play), and heard only while the drawing is
+  const sound = useRef<LookoutSound | null>(null);
+  const audible = useRef(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const toggleSound = () => {
+    const on = !soundOn;
+    const film = filmRef.current;
+    if (on && !sound.current && film) {
+      try {
+        sound.current = new LookoutSound(() => (film.paused ? null : film.currentTime));
+      } catch {
+        return; // no Web Audio: the switch stays off
+      }
+      sound.current.hear(audible.current);
+    }
+    sound.current?.set(on);
+    setSoundOn(on);
+  };
+  useEffect(() => () => sound.current?.dispose(), []);
 
   // the drawing moves only while it's in view; the page is inked in the first time it is
   useEffect(() => {
@@ -54,6 +89,8 @@ export default function Lookout() {
     const sync = () => {
       if (inView && !still.matches && !save) film.play().catch(() => {});
       else film.pause();
+      audible.current = inView && !document.hidden;
+      sound.current?.hear(audible.current);
     };
     const watch = new IntersectionObserver(
       (es) => {
@@ -74,10 +111,12 @@ export default function Lookout() {
     watch.observe(film);
     reveal.observe(page);
     still.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
     return () => {
       watch.disconnect();
       reveal.disconnect();
       still.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
       page.removeAttribute("data-live");
     };
   }, []);
@@ -90,9 +129,11 @@ export default function Lookout() {
     going.current = true;
     const link = e.currentTarget;
     link.setAttribute("data-going", "");
+    sound.current?.through(SPREAD);
     goThrough(from.getBoundingClientRect(), link.href, () => {
       going.current = false;
       link.removeAttribute("data-going");
+      sound.current?.back();
     });
   };
   const fromMark = (e: MouseEvent<HTMLAnchorElement>) => open(e, e.currentTarget.querySelector(".look-dot"));
@@ -130,9 +171,34 @@ export default function Lookout() {
               under one red flag.
             </p>
 
+            <button
+              type="button"
+              className="look-sound"
+              aria-pressed={soundOn}
+              onClick={toggleSound}
+              title={soundOn ? "Quiet again" : "Hear the crowd below, singing"}
+            >
+              <svg viewBox="0 0 26 20" aria-hidden="true" focusable="false">
+                <path className="look-spk" d="M2.5 7.2h4.2L12 2.8v14.4l-5.3-4.4H2.5z" />
+                <path className="look-waves" d="M15.5 6.6c1.5 1.9 1.5 4.9 0 6.8M18.8 4c2.8 3.4 2.8 8.6 0 12M22 1.6c4 4.9 4 11.9 0 16.8" />
+                <path className="look-x" d="M16 7l6 6M22 7l-6 6" />
+              </svg>
+              {soundOn ? "Sound on" : "Sound off"}
+            </button>
+
             <ol className="look-marks" aria-label="Open the film at a scene">
               {marks.map((m) => (
-                <li key={m.scene} style={{ "--x": `${m.x}%`, "--y": `${m.y}%`, "--k": m.n } as CSSProperties} data-side={m.side} data-up={m.up ? "" : undefined}>
+                <li
+                  key={m.scene}
+                  style={{ "--x": `${m.x}%`, "--y": `${m.y}%`, "--k": m.n, "--lead": `${m.lead ?? 0}deg` } as CSSProperties}
+                  data-side={m.side}
+                  data-up={m.up ? "" : undefined}
+                >
+                  {m.lead !== undefined && (
+                    <svg className="look-lead" viewBox="0 0 55 16" aria-hidden="true" focusable="false">
+                      <path d="M1 9C14 4 30 3 52 8M44 2.5L52.5 8L45 13.5" />
+                    </svg>
+                  )}
                   <a href={m.href} onClick={fromMark} onPointerEnter={prefetchWorld} onFocus={prefetchWorld} data-scene={m.scene}>
                     <span className="look-dot" aria-hidden="true">
                       {m.n}

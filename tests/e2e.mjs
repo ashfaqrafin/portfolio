@@ -352,8 +352,19 @@ await check("world view", "it opens on the film's title card, with the film also
 await check("world view", "the home page's last page: a mark on the drawing opens the film at its scene, through the red", async () => {
   const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   watch(p, "lookout");
+  // every audio context the page makes, to see when the sound starts and stops
+  await p.addInitScript(() => {
+    const AC = window.AudioContext;
+    window.__audio = [];
+    window.AudioContext = class extends AC {
+      constructor(...a) {
+        super(...a);
+        window.__audio.push(this);
+      }
+    };
+  });
   const got = [];
-  p.on("request", (r) => r.url().includes("/worldview/lookout") && got.push(r.url().replace(BASE, "")));
+  p.on("request", (r) => /\/worldview\/(lookout|audio\/)/.test(r.url()) && got.push(r.url().replace(BASE, "")));
   await p.goto(BASE + "/#blog", { waitUntil: "load" });
   await p.waitForTimeout(800);
   assert(got.length === 0, `the drawing loads before it's near: ${got}`);
@@ -364,6 +375,19 @@ await check("world view", "the home page's last page: a mark on the drawing open
   await p.evaluate(() => document.querySelector(".look-page").scrollIntoView({ block: "center", behavior: "instant" }));
   await p.waitForFunction(() => { const v = document.querySelector(".look-film"); return !v.paused && v.currentTime > 0.2; }, null, { timeout: 10_000 });
   assert(got.some((u) => u.endsWith("/lookout.mp4")), `it played something else: ${got}`);
+  // the sound: nothing until it's asked for (not even the song's file); on, the song plays; off, it stops
+  const sound = p.locator(".look-sound");
+  assert((await sound.getAttribute("aria-pressed")) === "false" && (await p.evaluate(() => window.__audio.length)) === 0, "there's sound before anyone asked");
+  assert(!got.some((u) => u.includes("/audio/")), `the song loads before anyone asked: ${got}`);
+  await sound.click();
+  assert((await sound.getAttribute("aria-pressed")) === "true" && (await sound.innerText()).toLowerCase() === "sound on", "the switch didn't turn on");
+  await p.waitForFunction(() => window.__audio[0]?.state === "running" && window.__audio[0].currentTime > 0.3, null, { timeout: 5000 });
+  for (let k = 0; k < 20 && !got.some((u) => u.endsWith("/audio/anthem.m4a")); k++) await p.waitForTimeout(250);
+  assert(got.some((u) => u.endsWith("/audio/anthem.m4a")), "the song never streamed");
+  await sound.click();
+  assert((await sound.getAttribute("aria-pressed")) === "false", "the switch didn't turn off");
+  await p.waitForFunction(() => window.__audio[0].state === "suspended", null, { timeout: 5000 });
+  await sound.click(); // on again, for the way through
   // a mark's label opens out under the pointer
   await p.hover(".look-marks li:nth-child(3) .look-dot");
   await p.waitForFunction(() => getComputedStyle(document.querySelector(".look-marks li:nth-child(3) .look-tag")).opacity === "1", null, { timeout: 2000 });

@@ -41,6 +41,8 @@
 .look-pic {
   position: relative;
   aspect-ratio: 16 / 9;
+  /* a mark's arrow is measured in the drawing's width (cqi), so it reaches the same spot at every size */
+  container-type: inline-size;
   background: #f9e9d0; /* the drawing's own paper, under its still */
 }
 .look-poster,
@@ -98,6 +100,79 @@
   translate: 0 50%;
 }
 
+/* ── the sound switch: a sticker across the panel's top border, opposite the narration ── */
+.look-sound {
+  position: absolute;
+  top: 0;
+  right: 3.5%;
+  z-index: 3;
+  translate: 0 -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px 7px 10px;
+  font: 700 11px/1 var(--font-mono), monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--note);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 rgba(74, 12, 24, 0.88);
+  cursor: var(--cursor-pointer, pointer);
+  transition:
+    box-shadow 0.14s ease,
+    transform 0.14s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+.look-sound:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 rgba(74, 12, 24, 0.88);
+}
+.look-sound:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(74, 12, 24, 0.88);
+}
+.look-sound:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.look-sound[aria-pressed="true"] {
+  color: var(--note);
+  background: var(--flag);
+}
+.look-sound svg {
+  width: 22px;
+  height: 17px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.look-spk {
+  fill: currentColor;
+}
+.look-waves,
+.look-sound[aria-pressed="true"] .look-x {
+  display: none;
+}
+.look-sound[aria-pressed="true"] .look-waves {
+  display: inline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .look-sound[aria-pressed="true"] .look-waves {
+    animation: look-waves 1.4s ease-in-out infinite;
+  }
+}
+@keyframes look-waves {
+  50% {
+    opacity: 0.45;
+  }
+}
+
 /* ── the marks on the picture: each a link into the film ── */
 .look-marks {
   position: absolute;
@@ -114,6 +189,24 @@
   top: var(--y);
   width: 0;
   height: 0;
+}
+/* a mark set off to one side points at what it means, with an inked arrow */
+.look-lead {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5.6cqi;
+  height: auto;
+  overflow: visible;
+  transform-origin: 0 0;
+  transform: rotate(var(--lead)) translate(2.3cqi, -50%);
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url(#tb-rough-s);
+  pointer-events: none;
 }
 .look-marks a {
   position: absolute;
@@ -447,6 +540,18 @@
     width: 28px;
     height: 28px;
     font-size: 19px;
+  }
+  /* the switch inside the panel's corner, clear of the narration above it */
+  .look-sound {
+    top: 8px;
+    right: 8px;
+    translate: none;
+    padding: 6px 9px 5px 7px;
+    font-size: 10px;
+  }
+  /* too small for the arrow to say anything */
+  .look-lead {
+    display: none;
   }
   /* the labels are the key underneath; here they're only read out */
   .look-tag {
