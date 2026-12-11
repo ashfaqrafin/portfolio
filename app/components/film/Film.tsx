@@ -55,6 +55,13 @@ export default function Film({ className = "" }: { className?: string }) {
           <p className="film-kicker">My world view</p>
           <h1>All of us</h1>
           <p className="film-lede">a film in 90 seconds</p>
+          {/* opened at a scene (/worldview#no): where it will start, and the way back to the top (engine.ts) */}
+          <p className="film-from" hidden>
+            Starting at <span className="film-from-at" />
+            <button type="button" className="film-from-start">
+              or from the beginning
+            </button>
+          </p>
           <div className="film-begin">
             <button type="button" className="film-play-sound">
               Play with sound

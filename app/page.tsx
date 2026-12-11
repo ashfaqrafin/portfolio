@@ -5,9 +5,9 @@ import Hero from "./components/hero/Hero";
 import ProjectsSection from "./components/projects/ProjectsSection";
 import ChapterNav from "./components/site/ChapterNav";
 import ChapterSeam from "./components/site/ChapterSeam";
+import Lookout from "./components/site/Lookout";
 import SiteFooter from "./components/site/SiteFooter";
 import Voices from "./components/site/Voices";
-import WorldDoor from "./components/site/WorldDoor";
 import Study from "./components/study/Study";
 import { getProfile } from "@/lib/site/data";
 
@@ -42,7 +42,8 @@ export default async function Home() {
         <ChapterSeam id="contact" no="04" title="Contact" side="left" line="Every thread ends at someone’s door. This one’s mine.">
           <Contact direct={direct} />
         </ChapterSeam>
-        <WorldDoor />
+        {/* the last page, and the door to the world view */}
+        <Lookout />
         <SiteFooter />
       </main>
     </>

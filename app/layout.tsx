@@ -53,8 +53,8 @@ export const metadata: Metadata = {
    have loaded; the intro then fades straight away to the desk. When it is to
    play, the drawings it needs are asked for at once, from here in the head.
    Without JavaScript the attribute is never set, so the intro never shows. */
-/* Reached through the door at the foot of the home page (site/WorldDoor.tsx),
-   the world view opens under the red that ran out of the rag there
+/* Reached through the door at the foot of the home page (site/Lookout.tsx),
+   the world view opens under the red that ran out of the rag (or a mark) there
    (data-door, film.css): set before the first paint, so the red is the first
    frame here as it was the last there. Once only, never with reduced motion. */
 const DOOR_GATE = `try{var ds=sessionStorage;if(ds.getItem("door")){ds.removeItem("door");if(location.pathname==="/worldview"&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.door="in"}}catch(e){}`;

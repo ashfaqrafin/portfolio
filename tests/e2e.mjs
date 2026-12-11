@@ -336,7 +336,7 @@ await check("world view", "it opens on the film's title card, with the film also
   watch(p, "world view");
   await p.goto(BASE + "/", { waitUntil: "load" });
   assert(await p.locator('.cnav a[href="/worldview"]').count(), "the home page doesn't link to it");
-  assert((await p.locator(".door-title").innerText()).trim() === "All of us", "the door doesn't name the film");
+  assert((await p.locator(".look-title").innerText()).trim() === "All of us", "the door doesn't name the film");
   await p.goto(BASE + "/worldview", { waitUntil: "load" });
   await p.waitForSelector(".film[data-ready]", { timeout: 15000 });
   assert(await p.getByRole("heading", { level: 1, name: "All of us" }).isVisible(), "no title");
@@ -347,6 +347,56 @@ await check("world view", "it opens on the film's title card, with the film also
   assert((await filmT(p)) === 0, "it started by itself");
   assert((await filmInked(p)) < 0.02, "something is drawn under the title card");
   await p.close();
+});
+
+await check("world view", "the home page's last page: a mark on the drawing opens the film at its scene, through the red", async () => {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  watch(p, "lookout");
+  const got = [];
+  p.on("request", (r) => r.url().includes("/worldview/lookout") && got.push(r.url().replace(BASE, "")));
+  await p.goto(BASE + "/#blog", { waitUntil: "load" });
+  await p.waitForTimeout(800);
+  assert(got.length === 0, `the drawing loads before it's near: ${got}`);
+  const hrefs = await p.locator(".look-marks a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  assert(hrefs.join() === "/worldview#no,/worldview#all-of-us,/worldview#still-here,/worldview#one-table", `the marks open ${hrefs}`);
+  assert((await p.locator(".look-door").getAttribute("href")) === "/worldview", "the rag doesn't open the film from the top");
+  // near, it loads and moves
+  await p.evaluate(() => document.querySelector(".look-page").scrollIntoView({ block: "center", behavior: "instant" }));
+  await p.waitForFunction(() => { const v = document.querySelector(".look-film"); return !v.paused && v.currentTime > 0.2; }, null, { timeout: 10_000 });
+  assert(got.some((u) => u.endsWith("/lookout.mp4")), `it played something else: ${got}`);
+  // a mark's label opens out under the pointer
+  await p.hover(".look-marks li:nth-child(3) .look-dot");
+  await p.waitForFunction(() => getComputedStyle(document.querySelector(".look-marks li:nth-child(3) .look-tag")).opacity === "1", null, { timeout: 2000 });
+  assert((await p.locator(".look-marks li:nth-child(3) .look-tag").innerText()).includes("STILL HERE"), "the label doesn't name the scene");
+  // through it: the red, then the film, waiting on its title card to start at that scene
+  await Promise.all([p.waitForURL(/\/worldview#still-here$/, { timeout: 10_000 }), p.click(".look-marks li:nth-child(3) .look-dot")]);
+  await p.waitForSelector(".film[data-ready]", { timeout: 15_000 });
+  assert((await filmAttr(p, "data-state")) === "title", "it didn't wait on its title card");
+  assert((await p.locator(".film-from").innerText()).includes("1:04"), "the title card doesn't say where it starts");
+  await p.getByRole("button", { name: "play in silence" }).click();
+  await p.waitForFunction(() => Number(document.querySelector(".film").dataset.t) > 64, null, { timeout: 5000 });
+  // once it plays, another scene in the address is a jump there
+  await p.evaluate(() => (location.hash = "#one-table"));
+  await p.waitForFunction(() => Number(document.querySelector(".film").dataset.t) >= 76, null, { timeout: 5000 });
+  // or, from its title card, the beginning after all
+  await p.goto("about:blank");
+  await p.goto(BASE + "/worldview#no", { waitUntil: "load" });
+  await p.waitForSelector(".film[data-ready]", { timeout: 15_000 });
+  await p.getByRole("button", { name: "or from the beginning" }).click();
+  assert(await p.locator(".film-from").isHidden(), "it still says it starts at a scene");
+  await p.getByRole("button", { name: "play in silence" }).click();
+  await p.waitForFunction(() => { const t = Number(document.querySelector(".film").dataset.t); return t > 0.2 && t < 6; }, null, { timeout: 5000 });
+  await p.close();
+  // with reduced motion the drawing stays still, and a mark is a plain link
+  const still = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const q = await still.newPage();
+  watch(q, "lookout");
+  await q.goto(BASE + "/#contact", { waitUntil: "load" });
+  await q.evaluate(() => document.querySelector(".look-page").scrollIntoView({ block: "center", behavior: "instant" }));
+  await q.waitForTimeout(1200);
+  assert(await q.evaluate(() => document.querySelector(".look-film").paused), "the drawing moves, with reduced motion");
+  await Promise.all([q.waitForURL(/\/worldview#no$/, { timeout: 10_000 }), q.click(".look-marks li:nth-child(1) .look-dot")]);
+  await still.close();
 });
 
 await check("world view", "it plays by itself to the end; it can be paused, jumped and watched again", async () => {

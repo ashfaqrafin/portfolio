@@ -1,6 +1,7 @@
 import { hash } from "./draw";
 import { END, SCENES, film, sceneAt } from "./film";
 import type { Tear, View } from "./kit";
+import { sceneById } from "./scenes";
 import { CUES, Sound } from "./sound";
 
 /* The film's player. One canvas, redrawn every frame from the film's clock
@@ -12,7 +13,11 @@ import { CUES, Sound } from "./sound";
    back), save any frame as a poster. "Explore" loops the scene you are in.
 
    With reduced motion nothing plays: the film is eight still posters, one a
-   scene, each with its caption. */
+   scene, each with its caption.
+
+   A link can open it at a scene (/worldview#still-here: the home page's
+   lookout, site/Lookout.tsx). It still waits on its title card, which says
+   where it will start, and offers the beginning instead. */
 
 type State = "title" | "playing" | "paused" | "ended";
 
@@ -62,6 +67,7 @@ export function startFilm(root: HTMLElement): () => void {
   const fill = $(".film-fill"), timeEl = $(".film-time"), caption = $(".film-caption");
   const toggleBtn = $<HTMLButtonElement>(".film-toggle"), soundBtn = $<HTMLButtonElement>(".film-sound"), exploreBtn = $<HTMLButtonElement>(".film-explore");
   const line = $(".film-line"), endCard = $(".film-end"), titleCard = $(".film-title");
+  const fromLine = $(".film-from"), fromAt = $(".film-from-at");
   const marks = [...root.querySelectorAll<HTMLButtonElement>(".film-marks button")];
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const sound = new Sound();
@@ -108,6 +114,24 @@ export function startFilm(root: HTMLElement): () => void {
   ro.observe(canvas);
   size();
 
+  // ── where it starts: the beginning, or the scene a link named ──
+  let from = 0;
+  function startFrom(k: number) {
+    from = Math.max(0, k);
+    fromLine.hidden = from === 0;
+    fromAt.textContent = from ? `${clock(SCENES[from].at)}, ${SCENES[from].name}` : "";
+    root.dataset.from = SCENES[from].id;
+  }
+  /** the scene the address names (#still-here), or -1 */
+  const hashScene = () => {
+    try {
+      return sceneById(decodeURIComponent(location.hash.slice(1)));
+    } catch {
+      return -1;
+    }
+  };
+  startFrom(hashScene());
+
   // ── the clock ──
   function setState(s: State) {
     state = s;
@@ -127,7 +151,10 @@ export function startFilm(root: HTMLElement): () => void {
   function begin(withSound: boolean) {
     if (withSound && !stills) setSound(true);
     explore = false;
-    seek(stills ? SCENES[0].key : 0);
+    const s = SCENES[from];
+    seek(stills ? s.key : s.at);
+    // once begun, "watch again" means from the top
+    startFrom(0);
     setState(stills ? "paused" : "playing");
     (stills ? $<HTMLButtonElement>(".film-next") : toggleBtn).focus({ preventScroll: true });
   }
@@ -353,6 +380,10 @@ export function startFilm(root: HTMLElement): () => void {
       if (explore && state === "ended") jump(1);
     }
     else if (b.classList.contains("film-again")) begin(false);
+    else if (b.classList.contains("film-from-start")) {
+      startFrom(0);
+      $<HTMLButtonElement>(stills ? ".film-play-quiet" : ".film-play-sound").focus({ preventScroll: true });
+    }
     else if (b.classList.contains("film-explore-go")) {
       setExplore(true);
       jump(1);
@@ -396,6 +427,12 @@ export function startFilm(root: HTMLElement): () => void {
     seek(d.t);
     setState(d.pause || stills ? "paused" : t >= END ? "ended" : "playing");
   }
+  /** another scene named: where it will start, or, once it has, a jump there */
+  function onHash() {
+    const k = hashScene();
+    if (state === "title") startFrom(k);
+    else if (k >= 0) jump(k);
+  }
   function visible() {
     if (document.hidden && state === "playing") {
       autoPaused = true;
@@ -419,6 +456,7 @@ export function startFilm(root: HTMLElement): () => void {
   line.addEventListener("pointerdown", scrub);
   window.addEventListener("keydown", key);
   root.addEventListener("film:seek", onSeek);
+  window.addEventListener("hashchange", onHash);
   root.addEventListener("pointermove", () => (idleAt = performance.now()));
   document.addEventListener("visibilitychange", visible);
   reduce.addEventListener("change", motion);
@@ -443,6 +481,7 @@ export function startFilm(root: HTMLElement): () => void {
     line.removeEventListener("pointerdown", scrub);
     window.removeEventListener("keydown", key);
     root.removeEventListener("film:seek", onSeek);
+    window.removeEventListener("hashchange", onHash);
     document.removeEventListener("visibilitychange", visible);
     reduce.removeEventListener("change", motion);
     sound.dispose();

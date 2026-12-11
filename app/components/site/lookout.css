@@ -1,0 +1,471 @@
+/* ── The lookout: the home page's last page (Lookout.tsx) ─────────────────
+   One panel of a comic on the site's paper sheet: the drawing in an inked
+   frame, narration boxes across its border, four numbered marks drawn on
+   the picture, and the red rag under it all. The marks and the narration
+   are inked in the first time the page comes into view ([data-seen]); with
+   no script, or reduced motion, they're simply there. */
+
+.look {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(36px, 7vh, 80px) clamp(12px, 2.4vw, 32px) clamp(60px, 11vh, 120px);
+}
+.look-hand {
+  margin: 0 0 clamp(18px, 2.4vw, 28px);
+  font-family: var(--font-hand), cursive;
+  font-size: clamp(20px, 2vw, 26px);
+  color: var(--thread);
+  transform: rotate(-1.5deg);
+}
+.look-page {
+  /* room above for the narration box that sits across the panel's top border */
+  padding: clamp(40px, 4.4vw, 58px) clamp(16px, 2.8vw, 40px) clamp(18px, 2.4vw, 30px);
+}
+.look-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── the panel ── */
+.look-panel {
+  position: relative;
+}
+.look-pic {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #f9e9d0; /* the drawing's own paper, under its still */
+}
+.look-poster,
+.look-film {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* the panel's border, inked by hand */
+.look-pic::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border: 2.5px solid var(--ink);
+  filter: url(#tb-rough-a);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* ── narration: the comic's boxes, across the panel's border ── */
+.look-box {
+  position: absolute;
+  z-index: 3;
+  max-width: min(36%, 390px);
+  margin: 0;
+  padding: 12px 15px 11px;
+  font: 700 12px/1.6 var(--font-mono), monospace;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-wrap: pretty;
+  color: var(--ink);
+  background: var(--note);
+  box-shadow: 4px 4px 0 rgba(74, 12, 24, 0.88);
+}
+.look-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink);
+  filter: url(#tb-rough-s);
+  pointer-events: none;
+}
+.look-box-a {
+  top: 0;
+  left: 3.5%;
+  translate: 0 -50%;
+}
+.look-box-b {
+  bottom: 0;
+  right: 3.5%;
+  translate: 0 50%;
+}
+
+/* ── the marks on the picture: each a link into the film ── */
+.look-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.look-marks li {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 0;
+  height: 0;
+}
+.look-marks a {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  text-decoration: none;
+  pointer-events: auto;
+  outline: none;
+  cursor: var(--cursor-pointer, pointer);
+}
+.look-marks a:hover,
+.look-marks a:focus-visible,
+.look-marks a[data-going] {
+  z-index: 4;
+}
+.look-dot {
+  position: absolute;
+  left: -17px;
+  top: -17px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding-top: 2px;
+  border-radius: 50%;
+  font: 700 22px/1 var(--font-hand), cursive;
+  color: var(--ink);
+  background: var(--note);
+  box-shadow: 2px 3px 0 rgba(74, 12, 24, 0.4);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1.4);
+}
+/* its ring, inked */
+.look-dot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  filter: url(#tb-rough-s);
+}
+/* and a ripple of red going out from it, now and then, one mark after another */
+.look-dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1.6px solid var(--flag);
+  border-radius: 50%;
+  opacity: 0;
+  animation: look-ripple 3.6s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+  animation-delay: calc(var(--k) * 0.9s);
+}
+@keyframes look-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  55%,
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+.look-marks a:hover .look-dot,
+.look-marks a:focus-visible .look-dot,
+.look-marks a[data-going] .look-dot {
+  color: var(--note);
+  background: var(--flag);
+  transform: scale(1.14) rotate(-6deg);
+}
+.look-marks a:hover .look-dot::after,
+.look-marks a:focus-visible .look-dot::after,
+.look-marks a[data-going] .look-dot::after {
+  animation: none;
+}
+.look-marks a:focus-visible .look-dot {
+  outline: 2px solid var(--ink);
+  outline-offset: 5px;
+}
+
+/* its label: a caption that opens out beside the mark */
+.look-tag {
+  position: absolute;
+  top: -15px;
+  left: 28px;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  max-width: 250px;
+  padding: 8px 13px 9px;
+  background: var(--note);
+  border: 1.6px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(74, 12, 24, 0.88);
+  opacity: 0;
+  translate: -8px 0;
+  transition:
+    opacity 0.18s ease,
+    translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.look-marks li[data-side="left"] .look-tag {
+  left: auto;
+  right: 28px;
+  translate: 8px 0;
+}
+.look-marks li[data-up] .look-tag {
+  top: auto;
+  bottom: -15px;
+}
+.look-marks a:hover .look-tag,
+.look-marks a:focus-visible .look-tag,
+.look-marks a[data-going] .look-tag {
+  opacity: 1;
+  translate: 0 0;
+}
+.look-note {
+  font: 600 22px/1.02 var(--font-hand), cursive;
+  color: var(--ink);
+}
+.look-at {
+  font: 700 10.5px/1.2 var(--font-mono), monospace;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--flag);
+}
+.look-at::after {
+  content: "\00a0\2197";
+}
+
+/* ── inked in, the first time the page is in view ── */
+@media (prefers-reduced-motion: no-preference) {
+  .look-page[data-live] .look-box {
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.7s cubic-bezier(0.6, 0, 0.2, 1);
+  }
+  .look-page[data-live] .look-box-a {
+    transition-delay: 0.15s;
+  }
+  .look-page[data-live] .look-box-b {
+    transition-delay: 1.15s;
+  }
+  .look-page[data-live][data-seen] .look-box {
+    clip-path: inset(-12px -12px -12px -12px);
+  }
+  .look-page[data-live] .look-marks li {
+    opacity: 0;
+    scale: 0.2;
+    transition:
+      opacity 0.3s ease,
+      scale 0.5s cubic-bezier(0.2, 0.8, 0.2, 1.5);
+    transition-delay: calc(0.45s + var(--k) * 0.14s);
+  }
+  .look-page[data-live][data-seen] .look-marks li {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-dot::after {
+    display: none;
+  }
+}
+
+/* ── a phone's key to the marks (and a touch screen's: no hover to open a label) ── */
+.look-key {
+  display: none;
+}
+
+/* ── the foot of the page: the hint, and the red rag on its stick ── */
+.look-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 32px;
+  /* clear of the narration box hanging off the panel's bottom border */
+  margin-top: clamp(52px, 5.4vw, 70px);
+}
+.look-hint {
+  margin: 0 0 6px;
+  font-family: var(--font-hand), cursive;
+  font-size: clamp(19px, 1.7vw, 23px);
+  color: var(--thread);
+}
+.look-door {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-left: auto;
+  color: var(--ink);
+  text-decoration: none;
+}
+.look-rag {
+  width: clamp(62px, 6.4vw, 84px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 8px 12px rgba(74, 12, 24, 0.18));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.look-cloth {
+  transform-origin: 52px 34px;
+  animation: look-stir 3.4s ease-in-out infinite;
+}
+@keyframes look-stir {
+  0%,
+  100% {
+    transform: skewY(-3deg) scaleX(1);
+  }
+  50% {
+    transform: skewY(4deg) scaleX(0.93);
+  }
+}
+.look-door-text {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 6px;
+}
+.look-title {
+  font-family: var(--font-display), serif;
+  font-size: clamp(30px, 3.6vw, 48px);
+  line-height: 1;
+  background: linear-gradient(var(--flag), var(--flag)) 0 100% / 0 2px no-repeat;
+  transition: background-size 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.look-door-tag {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.look-door-tag::after {
+  content: "\00a0\2197";
+  color: var(--flag);
+}
+.look-door:hover .look-rag,
+.look-door:focus-visible .look-rag,
+.look-door[data-going] .look-rag {
+  transform: rotate(5deg) translateY(-4px);
+}
+.look-door:hover .look-cloth,
+.look-door:focus-visible .look-cloth {
+  animation-duration: 1.1s;
+}
+.look-door[data-going] .look-cloth {
+  animation-duration: 0.42s;
+}
+.look-door:hover .look-title,
+.look-door:focus-visible .look-title,
+.look-door[data-going] .look-title {
+  background-size: 100% 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .look-cloth {
+    animation: none;
+  }
+}
+
+@media (max-width: 700px), (hover: none) {
+  .look-hint {
+    display: none;
+  }
+  .look-key {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 4px 20px;
+    /* clear of the narration box hanging off the panel's bottom border */
+    margin: clamp(52px, 5.4vw, 70px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .look-key a {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0 12px;
+    padding: 8px 0;
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1.5px dashed rgba(140, 47, 67, 0.35);
+  }
+  .look-key-n {
+    grid-row: span 2;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    padding-top: 2px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    font: 700 19px/1 var(--font-hand), cursive;
+    background: var(--note);
+  }
+  .look-key .look-note {
+    font-size: 21px;
+  }
+  .look-foot {
+    margin-top: 26px;
+  }
+}
+
+@media (max-width: 700px) {
+  .look-page {
+    padding-top: 16px;
+  }
+  /* the narration above and below the panel, not across it */
+  .look-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .look-box {
+    position: relative;
+    max-width: none;
+    translate: none;
+    font-size: 11px;
+    box-shadow: 3px 3px 0 rgba(74, 12, 24, 0.88);
+  }
+  .look-box-a {
+    order: -1;
+    margin-right: 10%;
+  }
+  .look-box-b {
+    margin-left: 10%;
+  }
+  .look-dot {
+    left: -14px;
+    top: -14px;
+    width: 28px;
+    height: 28px;
+    font-size: 19px;
+  }
+  /* the labels are the key underneath; here they're only read out */
+  .look-tag {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .look-key {
+    margin-top: 20px;
+  }
+  .look-foot {
+    margin-top: 26px;
+  }
+  .look-door {
+    margin: 0 auto;
+  }
+}

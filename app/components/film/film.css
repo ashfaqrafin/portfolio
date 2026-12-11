@@ -142,6 +142,41 @@
   margin: 20px 0 0;
   font: italic clamp(19px, 2.2vw, 26px) / 1.2 var(--font-read), var(--font-display), serif;
 }
+/* opened at a scene: "Starting at 1:04, Still here · or from the beginning" */
+.film-from {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 16px 0 0;
+  font: 700 11px/1.4 var(--font-mono), monospace;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.film-from[hidden] {
+  display: none;
+}
+.film-from-at {
+  color: var(--f-red);
+}
+.film .film-from-start {
+  padding: 2px 4px;
+  font: italic 16px/1.2 var(--font-read), serif;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.film .film-from-start:hover {
+  color: var(--f-red);
+  box-shadow: none;
+  transform: none;
+}
 .film-begin {
   display: flex;
   flex-wrap: wrap;
@@ -225,6 +260,7 @@
   }
   html[data-door="clearing"] .film-kicker,
   html[data-door="clearing"] .film-lede,
+  html[data-door="clearing"] .film-from,
   html[data-door="clearing"] .film-begin,
   html[data-door="clearing"] .film-top {
     animation: film-door-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
@@ -234,6 +270,9 @@
   }
   html[data-door="clearing"] .film-lede {
     animation-delay: 0.56s;
+  }
+  html[data-door="clearing"] .film-from {
+    animation-delay: 0.62s;
   }
   html[data-door="clearing"] .film-begin {
     animation-delay: 0.68s;

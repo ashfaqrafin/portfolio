@@ -103,7 +103,7 @@ npm run test:rule        # the owner rule fails closed
 npm run test:unit        # graph, layout, quick read, schema
 npm run build
 npm start &              # a production build, in another shell:
-npm run test:e2e         # 75 checks: reading flow, board sheets, drafts, access, owner flow, publishing from the list, PDF from the editor, references, images and Arrange, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox
+npm run test:e2e         # 76 checks: reading flow, board sheets, drafts, access, owner flow, publishing from the list, PDF from the editor, references, images and Arrange, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox, the world view and the lookout that opens it at a scene
 ```
 
 `test:e2e` reads `AUTH_SECRET` and `OWNER_GITHUB_ID` from `.env.local` (or the environment) and mints fresh session cookies through `scripts/mint-session.mjs`. Set `BASE_URL` if the server isn't on port 3000, and `DATABASE_URL` when the server runs on Postgres.

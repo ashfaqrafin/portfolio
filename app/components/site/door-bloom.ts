@@ -1,5 +1,5 @@
-/* The red that runs out of the rag (WorldDoor.tsx), and the world view
-   coming up out of it.
+/* The red that runs out of the rag, or out of a mark on the lookout's
+   drawing (Lookout.tsx), and the world view coming up out of it.
 
    spreadRed: opening the door, the rag's dye blooms out across the page from
    the cloth the way the intro's drop of burgundy watercolour does
@@ -158,6 +158,55 @@ export function spreadRed(from: DOMRect, onCovered: () => void): () => void {
     cancelAnimationFrame(raf);
     cv.remove();
   };
+}
+
+/** the world view is asked for as soon as a way through is pointed at, so it's there when the red has spread */
+let prefetched = false;
+export function prefetchWorld() {
+  if (prefetched) return;
+  prefetched = true;
+  const l = document.createElement("link");
+  l.rel = "prefetch";
+  l.href = "/worldview";
+  l.as = "document";
+  document.head.appendChild(l);
+}
+
+/** a click to leave as a plain link: not the main button, a modifier (a new
+    tab, a download), or reduced motion, where the two pages cross-fade (globals.css) */
+export const plainClick = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
+  e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Through the door to the world view (site/Lookout.tsx): the red runs out
+    of `from` until the window is red, and `href` loads under it. Back
+    again (the page restored as it was left), the red is taken away and
+    `onBack` runs. */
+export function goThrough(from: DOMRect, href: string, onBack: () => void) {
+  prefetchWorld();
+  const stop = spreadRed(from, () => {
+    try {
+      sessionStorage.setItem("door", "1");
+    } catch {}
+    // the red is the last frame here and the first there: no cross-fade between the two
+    window.addEventListener(
+      "pageswap",
+      (ev) => {
+        const vt = (ev as Event & { viewTransition?: ViewTransition | null }).viewTransition;
+        vt?.ready.catch(() => {}); // a skipped transition's "ready" is refused: expected
+        vt?.skipTransition();
+      },
+      { once: true },
+    );
+    window.location.assign(href);
+  });
+  window.addEventListener(
+    "pageshow",
+    () => {
+      stop();
+      onBack();
+    },
+    { once: true },
+  );
 }
 
 /** Clears the red off the world view's page, if it was reached through the
