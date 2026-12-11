@@ -18,9 +18,9 @@
 
 const SONG = "/worldview/audio/anthem.m4a";
 /** seconds in the drawing's loop */
-const LOOP = 7.375;
+const LOOP = 4.375;
 /** the scarf and coat's motion through the loop, twelve a second, 0 (still) to 9 (whipping) */
-const GUST = "99987310010000222457643467888654345432111355555321133444678876765332223799997676653000479";
+const GUST = "31012344798533567887653244433222454444101345556688755";
 /** the song, heard from the rock: mild, under anything else on the page */
 const LEVEL = 0.36;
 /** seconds of fade where the recording comes round again (it ends at full voice) */
