@@ -318,18 +318,25 @@ const filmSeek = (p, t, pause = false) =>
   p.evaluate(([t, pause]) => document.querySelector(".film").dispatchEvent(new CustomEvent("film:seek", { detail: { t, pause } })), [t, pause]);
 const filmAttr = (p, name) => p.evaluate((name) => document.querySelector(".film").getAttribute(name), name);
 const filmT = async (p) => Number(await filmAttr(p, "data-t"));
-/** how much of the canvas isn't bare paper (0..1) */
-const filmInked = (p) =>
+/** how much of the film's picture isn't bare paper, and how much is a colour the site doesn't have: anything bluer or greener than it is red (0..1 each). Copied to a plain canvas first: the film's own may be WebGL's */
+const filmPixels = (p) =>
   p.evaluate(() => {
-    const c = document.querySelector(".film-canvas");
-    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
-    let n = 0, all = 0;
+    const c = document.querySelector(".film-canvas"), copy = document.createElement("canvas");
+    copy.width = c.width;
+    copy.height = c.height;
+    const x = copy.getContext("2d");
+    x.drawImage(c, 0, 0);
+    const d = x.getImageData(0, 0, copy.width, copy.height).data;
+    let inked = 0, off = 0, all = 0;
     for (let k = 0; k < d.length; k += 4 * 97) {
       all++;
-      if (Math.abs(d[k] - 251) + Math.abs(d[k + 1] - 246) + Math.abs(d[k + 2] - 234) > 150) n++;
+      if (Math.abs(d[k] - 251) + Math.abs(d[k + 1] - 246) + Math.abs(d[k + 2] - 234) > 150) inked++;
+      if (Math.max(d[k + 1], d[k + 2]) > d[k] + 6) off++;
     }
-    return n / all;
+    return { inked: inked / all, off: off / all };
   });
+const filmInked = async (p) => (await filmPixels(p)).inked;
+const filmOffInk = async (p) => (await filmPixels(p)).off;
 
 await check("world view", "it opens on the film's title card, with the film also there as text", async () => {
   const p = await ctx.newPage();
@@ -445,6 +452,7 @@ await check("world view", "it plays by itself to the end; it can be paused, jump
   await filmSeek(p, 14, true);
   await p.waitForTimeout(300);
   assert((await filmInked(p)) > 0.04, "the factory isn't drawn");
+  assert((await filmOffInk(p)) < 0.002, "the film has a colour in it that isn't the site's");
   // to the end: the closing buttons
   await filmSeek(p, 88.8);
   await p.waitForFunction(() => document.querySelector(".film").dataset.state === "ended", null, { timeout: 8000 });

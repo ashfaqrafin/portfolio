@@ -1,4 +1,5 @@
-import { hash } from "./draw";
+import { Burin, flat } from "./burin";
+import { clamp, hash } from "./draw";
 import { END, SCENES, film, sceneAt } from "./film";
 import type { Tear, View } from "./kit";
 import { sceneById } from "./scenes";
@@ -23,13 +24,13 @@ type State = "title" | "playing" | "paused" | "ended";
 
 const HINTS = [
   "Drag across the picture: it tears, and is sewn back.",
-  "In the shot down the line, click a worker: their eye lights, and the headband goes on.",
+  "In the shot down the line, click a worker: they stand, and the headband goes on.",
   "Press and hold: the press can\u2019t come down while you do.",
   "Drag across the picture to tear it. Pause anywhere and save the frame as a poster.",
 ];
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
-/** photocopy grit and halftone dots, printed over every frame */
+/** the paper's own grain, for the plain canvas (burin.ts prints its own) */
 function gritTile() {
   const n = 320;
   const c = document.createElement("canvas");
@@ -37,34 +38,17 @@ function gritTile() {
   const x = c.getContext("2d")!;
   x.fillStyle = "#fff";
   x.fillRect(0, 0, n, n);
-  x.fillStyle = "rgba(70,45,30,0.13)";
-  for (let j = 0; j < n / 8; j++)
-    for (let i = 0; i < n / 8; i++) {
-      x.beginPath();
-      x.arc(i * 8 + (j % 2) * 4, j * 8, 0.9 + 0.7 * hash(i * 7 + j * 13), 0, 7);
-      x.fill();
-    }
-  for (let k = 0; k < 1500; k++) {
-    x.fillStyle = `rgba(30,20,15,${(0.05 + 0.22 * hash(k + 0.3)).toFixed(3)})`;
-    x.fillRect(hash(k) * n, hash(k + 0.7) * n, 1 + hash(k + 0.1) * 1.8, 1 + hash(k + 0.5) * 1.8);
-  }
-  x.strokeStyle = "rgba(30,20,15,0.16)";
-  x.lineWidth = 1;
-  for (let k = 0; k < 9; k++) {
-    const px = hash(k + 20) * n, py = hash(k + 30) * n;
-    x.beginPath();
-    x.moveTo(px, py);
-    x.quadraticCurveTo(px + 20 * hash(k + 1) - 10, py + 14, px + 30 * hash(k + 2) - 15, py + 30 * hash(k + 3));
-    x.stroke();
+  for (let k = 0; k < 2600; k++) {
+    x.fillStyle = `rgba(96,48,44,${(0.02 + 0.07 * hash(k + 0.3)).toFixed(3)})`;
+    x.fillRect(hash(k) * n, hash(k + 0.7) * n, 1 + hash(k + 0.1) * 2.4, 1 + hash(k + 0.5) * 1.2);
   }
   return c;
 }
 
 export function startFilm(root: HTMLElement): () => void {
   const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
-  const canvas = $<HTMLCanvasElement>(".film-canvas");
-  const g = canvas.getContext("2d", { alpha: false })!;
-  const fill = $(".film-fill"), timeEl = $(".film-time"), caption = $(".film-caption");
+  let canvas = $<HTMLCanvasElement>(".film-canvas");
+  const timeEl = $(".film-time"), caption = $(".film-caption");
   const toggleBtn = $<HTMLButtonElement>(".film-toggle"), soundBtn = $<HTMLButtonElement>(".film-sound"), exploreBtn = $<HTMLButtonElement>(".film-explore");
   const line = $(".film-line"), endCard = $(".film-end"), titleCard = $(".film-title");
   const fromLine = $(".film-from"), fromAt = $(".film-from-at");
@@ -77,12 +61,26 @@ export function startFilm(root: HTMLElement): () => void {
   let t = 0, cueI = 0, jumped = false, explore = false, autoPaused = false, stills = reduce.matches;
   let W = 0, H = 0, dpr = 1, raf = 0, last = performance.now(), now = 0, dirty = true, idleAt = 0;
   let shownScene = -1, shownSec = -1, shownState = "";
-  let quality = 1, slow = 0, counted = 0;
+  let quality = 1, slow = 0, counted = 0, spent = 0, least = 1e9, most = 0, late = 24;
+  let pace = 1000 / 60, owed = 0, astray = 0;
   const css = getComputedStyle(root);
   const face = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  /** what it is drawn with: the burin, or, where that can't be had, a plain canvas (a new one: a canvas can only ever be one thing) */
+  function tools(plainly = false): Pick<View, "g" | "burin" | "plain"> {
+    const burin = plainly ? null : Burin.on(canvas);
+    if (burin) return { g: burin, burin, plain: null };
+    let plain = plainly ? null : canvas.getContext("2d", { alpha: false });
+    if (!plain) {
+      const fresh = canvas.cloneNode() as HTMLCanvasElement;
+      canvas.replaceWith(fresh);
+      canvas = fresh;
+      plain = canvas.getContext("2d", { alpha: false })!;
+    }
+    return { g: flat(plain), burin: null, plain };
+  }
   const view: View = {
-    g, W: 0, H: 0, t: 0, now: 0, reduced: stills,
-    fonts: { poster: face("--font-poster", "Impact, sans-serif"), hand: face("--font-hand", "cursive"), mono: face("--font-mono", "monospace"), display: face("--font-display", "serif") },
+    ...tools(), W: 0, H: 0, t: 0, now: 0, reduced: stills,
+    fonts: { hand: face("--font-hand", "cursive"), mono: face("--font-mono", "monospace"), display: face("--font-display", "serif") },
     poked: new Map(), pressHeld: false, tears: [], grit: null, zones: [], holdable: false,
   };
   let drag: { x: number; y: number; id: number; at: number; tear: Tear | null; press: boolean; worker?: number } | null = null;
@@ -99,14 +97,14 @@ export function startFilm(root: HTMLElement): () => void {
   function size() {
     // sharp, but no more pixels than a laptop can redraw sixty times a second (fewer still if it has shown it can't)
     const cw = Math.max(1, canvas.clientWidth), ch = Math.max(1, canvas.clientHeight);
-    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (cw * ch))) * quality;
+    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2.7e6 / (cw * ch))) * quality;
     const w = Math.max(1, Math.round(cw * dpr)), h = Math.max(1, Math.round(ch * dpr));
     if (w === W && h === H) return;
     W = canvas.width = w;
     H = canvas.height = h;
     view.W = W;
     view.H = H;
-    view.grit = g.createPattern(tile, "repeat");
+    view.grit = view.plain?.createPattern(tile, "repeat") ?? null;
     view.grit?.setTransform(new DOMMatrix().scale(dpr));
     dirty = true;
   }
@@ -183,21 +181,58 @@ export function startFilm(root: HTMLElement): () => void {
   }
 
   // ── the frame ──
+  /** the time between two frames as the screen shows them. Browsers report it a little unevenly, and a pan shows that; but frames come at the screen's own beat, or miss one */
+  function even(gap: number) {
+    const n = Math.max(1, Math.round(gap / pace)), off = gap - n * pace;
+    if (gap > 100 || Math.abs(off) > pace * 0.3) {
+      if (gap < 40) pace += (gap - pace) * 0.06;
+      owed = 0;
+      return gap;
+    }
+    pace += (off / n) * 0.05;
+    owed += off;
+    const give = owed * 0.1;
+    owed -= give;
+    return n * pace + give;
+  }
   function frame(ms: number) {
     raf = requestAnimationFrame(frame);
     const gap = ms - last;
-    const dt = Math.min(0.05, Math.max(0, gap / 1000));
+    const dt = Math.min(0.05, Math.max(0, even(gap) / 1000));
     last = ms;
-    // falling behind? draw fewer pixels
-    if (state === "playing" && gap < 200) {
+    // falling behind? draw fewer pixels: about as many fewer as it takes
+    if (state === "playing" && gap < 2000) {
       counted++;
-      if (gap > 24) slow++;
-      if (counted >= 90) {
-        if (slow > 45 && quality > 0.5) {
-          quality *= 0.8;
+      spent += gap;
+      if (gap > late) slow++;
+      least = Math.min(least, gap);
+      most = Math.max(most, gap);
+      if (counted >= 40 || spent > 900) {
+        const mean = spent / counted;
+        if (view.burin && (mean > 160 || (mean > 60 && quality < 0.6))) {
+          // the engraving is the look of the thing: it goes only from a machine that can't turn the pages with it
+          view.burin.dispose(true);
+          hands(false);
+          ro.unobserve(canvas);
+          Object.assign(view, tools(true));
+          ro.observe(canvas);
+          hands(true);
+          quality = 0.8;
+          W = 0;
           size();
+        } else if (slow > counted * 0.27) {
+          if (quality > 0.6) {
+            quality *= clamp(Math.sqrt(17 / mean), 0.72, 0.9);
+            size();
+          } else if (least > 29 && most < 38 && late < 40) {
+            // every frame the same, and none the quicker for it: it was never the pixels. It is a phone saving its battery, which shows thirty a second whatever it is given; they can come back
+            late = 40;
+            quality = 1;
+            size();
+          }
         }
-        counted = slow = 0;
+        counted = slow = spent = most = 0;
+        least = 1e9;
       }
     }
     if (!stills) now += dt;
@@ -217,9 +252,10 @@ export function startFilm(root: HTMLElement): () => void {
         sound.play(name === "press" && view.pressHeld ? "strain" : name, arg);
       }
     }
-    // the music is the film's metronome: while it sounds, the clock leans toward it
+    // the music is the film's metronome: while it sounds, the clock runs a little quicker or slower to be with it (never by a jump: that would show)
     const err = sound.frame(t, state === "playing", state === "ended", jumped);
-    if (state === "playing" && err && Math.abs(err) < 0.45 && t < END - 0.5) t += err * 0.1;
+    astray = jumped || !err || Math.abs(err) > 0.45 ? 0 : astray + (err - astray) * 0.12;
+    if (state === "playing" && t < END - 0.5) t += clamp(astray * 3, -0.12, 0.12) * dt;
     jumped = false;
     if (drag?.tear) drag.tear.born = now - 0.2;
     if (view.tears.length) view.tears = view.tears.filter((tr) => now - tr.born < 2.5);
@@ -229,18 +265,13 @@ export function startFilm(root: HTMLElement): () => void {
       view.now = now;
       view.reduced = stills;
       if (state === "title") {
-        // behind the title card: bare paper
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalAlpha = 1;
-        g.fillStyle = "#fbf6ea";
-        g.fillRect(0, 0, W, H);
-        if (view.grit) {
-          g.save();
-          g.globalAlpha = 0.28;
-          g.globalCompositeOperation = "multiply";
-          g.fillStyle = view.grit;
-          g.fillRect(0, 0, W, H);
-          g.restore();
+        // behind the title card: bare paper (the page shows its own desk there: film.css)
+        view.burin?.blank("#f8f3ea");
+        if (view.plain) {
+          view.plain.setTransform(1, 0, 0, 1, 0, 0);
+          view.plain.globalAlpha = 1;
+          view.plain.fillStyle = "#f8f3ea";
+          view.plain.fillRect(0, 0, W, H);
         }
       } else film(view);
     }
@@ -250,7 +281,7 @@ export function startFilm(root: HTMLElement): () => void {
 
   /** everything around the picture: the timeline, the cards, what the page says about itself */
   function chrome(ms: number) {
-    fill.style.transform = `scaleX(${(t / END).toFixed(4)})`;
+    line.style.setProperty("--sewn", `${((t / END) * 100).toFixed(2)}%`);
     root.dataset.t = t.toFixed(2);
     // (for the tests: where the first thing that can be clicked is)
     const z = view.zones[0], zs = z ? `${Math.round(z.x / dpr)},${Math.round(z.y / dpr)}` : "";
@@ -336,25 +367,36 @@ export function startFilm(root: HTMLElement): () => void {
       } else toggle();
     }
   }
-  canvas.addEventListener("pointerdown", down);
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("pointerup", up);
-  canvas.addEventListener("pointercancel", up);
+  function hands(on: boolean) {
+    const to = on ? "addEventListener" : "removeEventListener";
+    canvas[to]("pointerdown", down as EventListener);
+    canvas[to]("pointermove", move as EventListener);
+    canvas[to]("pointerup", up as EventListener);
+    canvas[to]("pointercancel", up as EventListener);
+  }
+  hands(true);
 
   /** the frame as it stands, printed large, with the film's name in the corner */
   function poster() {
     const c = document.createElement("canvas");
     const tall = H > W * 1.05;
-    c.width = tall ? 1500 : 2400;
-    c.height = tall ? 2400 : 1500;
+    const w = (c.width = tall ? 1500 : 2400), h = (c.height = tall ? 2400 : 1500);
     const pg = c.getContext("2d", { alpha: false })!;
-    const grit = pg.createPattern(tile, "repeat");
-    grit?.setTransform(new DOMMatrix().scale(2));
-    film({ ...view, g: pg, W: c.width, H: c.height, t, now, grit, tears: [], zones: [], reduced: true });
+    const still = { ...view, W: w, H: h, t, now, tears: [], zones: [], reduced: true };
+    if (view.burin) {
+      const proof = pg.createImageData(w, h);
+      film({ ...still, proof: proof.data });
+      pg.putImageData(proof, 0, 0);
+    } else {
+      const grit = pg.createPattern(tile, "repeat");
+      grit?.setTransform(new DOMMatrix().scale(2));
+      film({ ...still, g: flat(pg), plain: pg, grit });
+      pg.setTransform(1, 0, 0, 1, 0, 0);
+    }
     pg.font = `700 26px ${view.fonts.mono}`;
     pg.textBaseline = "alphabetic";
-    pg.fillStyle = "#17110f";
-    pg.fillText(`ALL OF US  ·  ${SCENES[sceneAt(t)].name.toUpperCase()}  ·  ${clock(t)}`, 48, c.height - 44);
+    pg.fillStyle = "#4a0c18";
+    pg.fillText(`ALL OF US  ·  ${SCENES[sceneAt(t)].name.toUpperCase()}  ·  ${clock(t)}`, 60, c.height - 62);
     c.toBlob((blob) => {
       if (!blob) return;
       root.dataset.poster = String(blob.size);
@@ -462,7 +504,7 @@ export function startFilm(root: HTMLElement): () => void {
   reduce.addEventListener("change", motion);
 
   // the type is set on the canvas: have its faces in before the first word lands
-  const faces = [`400 80px ${view.fonts.poster}`, `700 40px ${view.fonts.hand}`, `700 40px ${view.fonts.mono}`, `400 40px ${view.fonts.display}`];
+  const faces = [`400 80px ${view.fonts.display}`, `700 40px ${view.fonts.hand}`, `700 40px ${view.fonts.mono}`];
   void Promise.allSettled(faces.map((f) => document.fonts.load(f, "ALL OF US. NOT A LADDER"))).then(() => {
     root.dataset.ready = "";
     dirty = true;
@@ -473,10 +515,7 @@ export function startFilm(root: HTMLElement): () => void {
     cancelAnimationFrame(raf);
     ro.disconnect();
     for (const id of timers) clearTimeout(id);
-    canvas.removeEventListener("pointerdown", down);
-    canvas.removeEventListener("pointermove", move);
-    canvas.removeEventListener("pointerup", up);
-    canvas.removeEventListener("pointercancel", up);
+    hands(false);
     root.removeEventListener("click", click);
     line.removeEventListener("pointerdown", scrub);
     window.removeEventListener("keydown", key);
@@ -485,5 +524,6 @@ export function startFilm(root: HTMLElement): () => void {
     document.removeEventListener("visibilitychange", visible);
     reduce.removeEventListener("change", motion);
     sound.dispose();
+    view.burin?.dispose();
   };
 }
