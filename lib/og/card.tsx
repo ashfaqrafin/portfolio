@@ -22,18 +22,22 @@ export const C = {
   term: "#2a0a12",
   termText: "#f5e6e0",
   termPrompt: "#f2c4cb",
+  filmPaper: "#fbf6ea",
+  filmRed: "#e2371f",
+  filmInk: "#17110f",
 };
 
 const FONTS = path.join(process.cwd(), "lib", "og", "fonts");
 const font = (file: string) => readFile(path.join(FONTS, file));
 
-export async function ogFonts() {
-  const [display, hand, mono, monoBold, read] = await Promise.all([
+export async function ogFonts(withPoster = false) {
+  const [display, hand, mono, monoBold, read, poster] = await Promise.all([
     font("DMSerifDisplay-Regular.ttf"),
     font("Caveat-SemiBold.ttf"),
     font("SpaceMono-Regular.ttf"),
     font("SpaceMono-Bold.ttf"),
     font("Newsreader-Italic.ttf"),
+    withPoster ? font("Anton-Regular.ttf") : Promise.resolve(null),
   ]);
   return [
     { name: "Display", data: display, weight: 400 as const, style: "normal" as const },
@@ -41,6 +45,7 @@ export async function ogFonts() {
     { name: "Mono", data: mono, weight: 400 as const, style: "normal" as const },
     { name: "Mono", data: monoBold, weight: 700 as const, style: "normal" as const },
     { name: "Read", data: read, weight: 400 as const, style: "italic" as const },
+    ...(poster ? [{ name: "Poster", data: poster, weight: 400 as const, style: "normal" as const }] : []),
   ];
 }
 

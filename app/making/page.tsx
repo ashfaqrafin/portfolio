@@ -32,7 +32,7 @@ const INK = [
   ["Desk", "#f0e6d2", "what the cards sit on"],
   ["Note", "#fffaf0", "pinned notes and prints"],
   ["Terminal", "#2a0a12", "the Linux lane's skin"],
-  ["Flag", "#c8102e", "at the foot of the home page, and in the film it opens"],
+  ["Flag", "#c8102e", "once, at the foot of the home page"],
 ] as const;
 
 const TYPE = [
@@ -54,7 +54,7 @@ const MOTION = [
 
 const BUILT = [
   ["Framework", "Next.js 16 (App Router, Cache Components) and React 19, with its view transitions"],
-  ["Drawing", "Canvas for the intro and the red; WebGL for the film; three.js for the hero and the orbit; SVG for the rest"],
+  ["Drawing", "Canvas for the intro, the film and the red; three.js for the hero and the orbit; SVG for the rest"],
   ["Styling", "Plain CSS, no kit; Tailwind for the page's bones"],
   ["Words", "Markdown files, and Postgres on the live site"],
   ["Images", "sharp, for every drawing and photograph"],
@@ -188,10 +188,7 @@ export default function MakingPage() {
           <h2 id="mk-film">A film with no pictures</h2>
           <p className="mk-p">
             <em>All of us</em> is ninety seconds and some forty shots, drawn entirely in code on one canvas: no images, two recordings and nothing else for
-            music, cut on the march&rsquo;s beat. Every frame is engraved like the lookout on the home page: fine pen lines that run the way each surface
-            does, down a sleeve or along a hill, crossed in the shadows, and that go with the cloth when it moves. Its people have weight: they wind up,
-            let go, land a little too far and settle, and their coats come after. The factory is bare line; the first colour is the red of an eye; the
-            revolt is full burgundy; the morning is nearly bare paper. Its eight scenes:
+            music, cut on the march&rsquo;s beat. Cold blue-grey, then red, then gold. Its eight scenes:
           </p>
           <ol className="mk-scenes">
             {SCENES.map((s) => (
