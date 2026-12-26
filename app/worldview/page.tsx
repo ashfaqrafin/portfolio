@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
+import { Anton } from "next/font/google";
 import Film from "../components/film/Film";
+
+// the film's poster face: its title, and the words slammed onto the paper
+const poster = Anton({
+  variable: "--font-poster",
+  subsets: ["latin"],
+  weight: "400",
+});
 
 export const metadata: Metadata = {
   title: "All of us — Ashfaq",
@@ -8,5 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function WorldViewPage() {
-  return <Film />;
+  return <Film className={poster.variable} />;
 }

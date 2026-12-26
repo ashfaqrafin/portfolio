@@ -26,7 +26,7 @@ export const CUES: [number, Hit, number?][] = [];
   c(7.4, "stamp"); c(9.2, "whoosh"); c(12, "draw"); c(16.25, "glint"); c(16.6, "stamp");
   // the press; one of them falls
   for (const s of SLAMS) c(s, "press");
-  c(24.5, "thud", 0.3);
+  c(24.66, "clang", 0.25); c(25.2, "thud", 0.25); c(25.72, "thud", 0.35);
   // he stops: the machine grinds down to nothing. The eye; the fist; the strip; the knot; NO.
   c(28.05, "grind"); c(30, "flap"); c(30.2, "glint"); c(30.21, "thud", 0.5); c(31.3, "strain"); c(32.62, "rip"); c(33.2, "whoosh"); c(33.78, "flap"); c(34, "slam");
   // a cut on every beat; then the frame doubling; then all of them

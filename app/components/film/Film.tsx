@@ -8,8 +8,8 @@ import { END, SCENES } from "./film";
 import "./film.css";
 
 /* The world view page (/worldview): ALL OF US, a film of ninety seconds
-   about exploitation and the revolt against it, drawn entirely in code, in
-   the site's ink, on one canvas (film.ts) and played by engine.ts. What happens in it is also
+   about exploitation and the revolt against it, drawn entirely in code on
+   one canvas (film.ts) and played by engine.ts. What happens in it is also
    here as text, scene by scene, for a screen reader, and for a browser
    without JavaScript. */
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -29,14 +29,14 @@ function Script() {
   );
 }
 
-export default function Film() {
+export default function Film({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => (ref.current ? startFilm(ref.current) : undefined), []);
   // reached through the door on the home page: the red that ran out of the rag clears off (site/door-bloom.ts)
   useEffect(() => clearRed(), []);
 
   return (
-    <div ref={ref} className="film" data-state="title" data-sound="off" data-no-cut>
+    <div ref={ref} className={`film ${className}`} data-state="title" data-sound="off" data-no-cut>
       <div className="film-stage">
         <canvas className="film-canvas" aria-hidden="true" />
 
