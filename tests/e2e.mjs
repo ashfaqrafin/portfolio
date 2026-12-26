@@ -74,11 +74,14 @@ const live = async (p, sel) => {
 /** drag to a place in Arrange, letting go only once it shows it would take the drop */
 const dragInto = async (p, from, to, grab) => {
   const before = await p.inputValue("#f-body");
+  await to.scrollIntoViewIfNeeded();
   await from.hover({ position: grab });
   await p.mouse.down();
   try {
     for (let i = 0; i < 40 && (await to.getAttribute("data-over")) === null; i++) {
-      await to.hover({ position: { x: 20 + (i % 2) * 4, y: 8 } });
+      // the bare mouse, not to.hover(): that may scroll the page mid-drag
+      const at = await to.boundingBox();
+      await p.mouse.move(at.x + 20 + (i % 2) * 4, at.y + 8);
       await p.waitForTimeout(50);
     }
   } finally {
@@ -810,7 +813,8 @@ await check("contact", "the form sends a message through the pipeline", async ()
 
 // ── owner flow ──────────────────────────────────────────────────────────────
 const host = new URL(BASE).hostname;
-const ownerCtx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
+// reduced motion: the page otherwise glides when it scrolls, out from under a click or a drag
+const ownerCtx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce" });
 await ownerCtx.addCookies([{ name: COOKIE, value: tokens.owner, domain: host, path: "/", httpOnly: true, sameSite: "Lax" }]);
 const op = await ownerCtx.newPage();
 watch(op, "owner");
