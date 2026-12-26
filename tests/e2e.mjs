@@ -65,6 +65,29 @@ function assert(cond, msg) {
 const get = (p, cookie, init = {}) =>
   fetch(BASE + p, { redirect: "manual", ...init, headers: { ...(init.headers ?? {}), ...(cookie ? { cookie: `${COOKIE}=${cookie}` } : {}) } });
 
+/** wait until React runs `sel`: it tags the elements it hydrates, and is done with them when the page next goes idle.
+    (Not "networkidle": after a write, the browser never reports Next's background prefetches as finished.) */
+const live = async (p, sel) => {
+  await p.waitForFunction((s) => Object.keys(document.querySelector(s) ?? {}).some((k) => k.startsWith("__reactProps")), sel, { timeout: 15_000 });
+  await p.evaluate(() => new Promise((ok) => requestIdleCallback(() => requestIdleCallback(ok))));
+};
+/** drag to a place in Arrange, letting go only once it shows it would take the drop */
+const dragInto = async (p, from, to, grab) => {
+  const before = await p.inputValue("#f-body");
+  await from.hover({ position: grab });
+  await p.mouse.down();
+  try {
+    for (let i = 0; i < 40 && (await to.getAttribute("data-over")) === null; i++) {
+      await to.hover({ position: { x: 20 + (i % 2) * 4, y: 8 } });
+      await p.waitForTimeout(50);
+    }
+  } finally {
+    await p.mouse.up();
+  }
+  // the caller says what's wrong if nothing changed
+  await p.waitForFunction((v) => document.querySelector("#f-body").value !== v, before, { timeout: 3000 }).catch(() => {});
+};
+
 // published / draft slugs, from the content folder when present (store-agnostic fallback below)
 function contentArticles() {
   const dir = path.join(ROOT, "content/articles");
@@ -88,7 +111,11 @@ const useDb = !!env.DATABASE_URL;
 const published = articles && !useDb ? articles.filter((a) => !a.draft) : null;
 const draft = articles?.find((a) => a.draft) ?? { slug: "notes-toward-a-capsule-wardrobe", title: "Notes toward a capsule wardrobe" };
 
-const browser = await chromium.launch({ executablePath: env.CHROMIUM_PATH ?? "/usr/bin/chromium", args: ["--no-sandbox"] });
+const browser = await chromium.launch({
+  executablePath: env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+  // Chrome 159 stopped drawing WebGL in software unless asked, and CI has no graphics card
+  args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
+});
 const jsErrors = [];
 const watch = (page, tag) => {
   page.on("pageerror", (e) => jsErrors.push(`${tag}: ${e.message}`));
@@ -105,7 +132,8 @@ const page = await ctx.newPage();
 watch(page, "visitor");
 
 await check("visitor", "the board renders every published pin as a real link", async () => {
-  const res = await page.goto(BASE + "/blog", { waitUntil: "networkidle" });
+  const res = await page.goto(BASE + "/blog", { waitUntil: "load" });
+  await live(page, "a.tb-pin");
   assert(res.status() === 200, `status ${res.status()}`);
   const pins = await page.$$eval("a.tb-pin", (as) => as.map((a) => a.getAttribute("href")));
   if (published) assert(pins.length === published.length, `${pins.length} pins, expected ${published.length}`);
@@ -212,7 +240,7 @@ await check("visitor", "following a thread swaps the article without growing his
 await check("visitor", "Esc closes the popup, back to the board, focus on a pin", async () => {
   await page.keyboard.press("Escape");
   await page.waitForURL(BASE + "/blog", { timeout: 10_000 });
-  await page.waitForSelector(".tbr-sheet", { state: "detached", timeout: 5_000 });
+  await page.waitForSelector(".tbr-sheet", { state: "detached", timeout: 15_000 });
   await page.waitForTimeout(100);
   assert(await page.evaluate(() => !!document.activeElement?.classList.contains("tb-pin")), "focus not returned to the pin");
 });
@@ -230,7 +258,8 @@ await check("full page", '"Read the full article" opens the separate full page',
 await check("full page", "a direct visit shows the full page, no popup, with metadata", async () => {
   const p2 = await ctx.newPage();
   watch(p2, "direct");
-  await p2.goto(BASE + "/blog/ricing-my-dotfiles-part-2-automate-everything", { waitUntil: "networkidle" });
+  await p2.goto(BASE + "/blog/ricing-my-dotfiles-part-2-automate-everything", { waitUntil: "load" });
+  await live(p2, ".site-mark");
   assert(await p2.$(".art") && !(await p2.$(".tbr-sheet")), "not the full page");
   const og = await p2.$eval('meta[property="og:type"]', (m) => m.content).catch(() => null);
   assert(og === "article", "missing og:type article");
@@ -252,8 +281,10 @@ await check("full page", "an unknown or malicious slug is a 404", async () => {
 });
 
 await check("visitor", "list view lists the articles", async () => {
-  await page.goto(BASE + "/blog", { waitUntil: "networkidle" });
+  await page.goto(BASE + "/blog", { waitUntil: "load" });
+  await live(page, ".tb-view");
   await page.click('.tb-view:has-text("List")');
+  await page.waitForSelector(".tb-row", { timeout: 15_000 });
   const rows = await page.$$eval(".tb-row", (r) => r.length);
   assert(rows === (published?.length ?? rows) && rows > 0, `${rows} rows`);
 });
@@ -563,8 +594,8 @@ await check("education", "the balls orbit, and hold still with reduced motion", 
   await p.waitForSelector(".ed-stage[data-ready]", { timeout: 8000 });
   await p.waitForTimeout(400);
   const a = await where(p);
-  await p.waitForTimeout(900);
-  assert(a !== (await where(p)), "the balls aren't moving");
+  // drawn in software in CI, so a frame can take its time
+  await p.waitForFunction((a) => document.querySelector(".ed-qs li:first-child .ed-q").style.transform !== a, a, { timeout: 8000 }).catch(() => assert(false, "the balls aren't moving"));
   await p.close();
   const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
   const q = await c.newPage();
@@ -612,7 +643,7 @@ await check("projects", "turning a page lands on the next one and draws it", asy
   const p = await ctx.newPage();
   watch(p, "projects");
   await p.goto(BASE + "/#projects", { waitUntil: "load" });
-  await p.waitForSelector(".pj-page[data-role=top][data-draw=go]", { timeout: 5000 });
+  await p.waitForSelector(".pj-page[data-role=top][data-draw=go]", { timeout: 15_000 });
   await p.getByRole("button", { name: "Next page" }).click();
   await p.waitForSelector(".pj-page[data-role=leaf]", { timeout: 2000 });
   await p.waitForFunction(() => document.querySelector('.pj-tab[aria-current="page"] .pj-tab-no')?.textContent === "02", null, { timeout: 3000 });
@@ -629,9 +660,17 @@ await check("projects", "turning a page lands on the next one and draws it", asy
 // a quick mouse stroke across what `sel` matches; the trail canvas stays 0×0
 // until the first cut, so its width says whether anything was cut
 const cutAcross = async (p, sel) => {
-  await p.locator(sel).first().scrollIntoViewIfNeeded();
-  await p.waitForTimeout(200);
-  return p.$eval(sel, (el) => {
+  await p.locator(sel).first().waitFor();
+  return p.$eval(sel, async (el) => {
+    // the page glides to its #section, so bring it here at once and wait until it has stood still for a moment
+    let last = NaN;
+    for (let still = 0, n = 0; still < 15 && n < 600; n++) {
+      if (still === 0) el.scrollIntoView({ block: "nearest", behavior: "instant" });
+      const top = el.getBoundingClientRect().top;
+      still = top === last ? still + 1 : 0;
+      last = top;
+      await new Promise(requestAnimationFrame);
+    }
     const r = el.getBoundingClientRect();
     const y = Math.min(Math.max(r.top, 0) + 60, innerHeight - 20);
     for (let i = 0; i <= 40; i++) {
@@ -812,13 +851,15 @@ await check("owner", "after the studio, the public pages offer Write, and Edit o
 });
 
 await check("owner", "the owner sees the studio, drafts included", async () => {
-  const res = await op.goto(BASE + "/studio", { waitUntil: "networkidle" });
+  const res = await op.goto(BASE + "/studio", { waitUntil: "load" });
+  await op.waitForSelector("tr[data-slug]", { timeout: 15_000 });
   assert(res.status() === 200 && op.url() === BASE + "/studio", `landed on ${op.url()}`);
   assert(await op.$(`tr[data-slug="${draft.slug}"] .st-badge[data-status="draft"]`), "draft not listed");
 });
 
 await check("owner", "the thread preview lists a ticked connection", async () => {
-  await op.goto(BASE + "/studio/new", { waitUntil: "networkidle" });
+  await op.goto(BASE + "/studio/new", { waitUntil: "load" });
+  await live(op, "#f-body");
   await op.fill("#f-title", `E2E thread test ${RUN}`);
   await op.fill("#f-slug", NEW_SLUG);
   await op.fill("#f-excerpt", "Written by the end-to-end suite.");
@@ -889,7 +930,7 @@ await check("owner", "Arrange: an image is set to the right and dragged to anoth
   assert(body.includes(`(${mediaUrl}#right "A test caption")`), `no placement: ${JSON.stringify(body.slice(-120))}`);
   const words = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
   const before = words(body);
-  await fig.dragTo(op.locator(".st-ar-slot").nth(1));
+  await dragInto(op, fig, op.locator(".st-ar-slot").nth(1));
   body = await op.inputValue("#f-body");
   assert(body.split("\n\n")[1].startsWith(`![${IMG_NAME}](${mediaUrl}#right`), `not moved: ${JSON.stringify(body.slice(0, 160))}`);
   assert(words(body) === before, "the words changed");
@@ -1081,7 +1122,8 @@ const recordUploads = () =>
   });
 
 await check("owner", "uploading a .md file creates a draft that stays private", async () => {
-  await op.goto(BASE + "/studio/import", { waitUntil: "networkidle" });
+  await op.goto(BASE + "/studio/import", { waitUntil: "load" });
+  await live(op, 'input[type="file"][name="files"]');
   await op.setInputFiles('input[type="file"][name="files"]', {
     name: `${IMPORT_SLUG}.md`,
     mimeType: "text/markdown",
@@ -1097,7 +1139,8 @@ await check("owner", "uploading a .md file creates a draft that stays private", 
 
 await check("owner", "a draft is published from the list in one click (after a confirm), and taken back to draft", async () => {
   const row = `tr[data-slug="${IMPORT_SLUG}"]`;
-  await op.goto(BASE + "/studio", { waitUntil: "networkidle" });
+  await op.goto(BASE + "/studio", { waitUntil: "load" });
+  await live(op, `${row} [data-testid="publish"]`);
   // cancelling the confirm changes nothing
   op.off("dialog", acceptDialogs);
   try {
@@ -1149,7 +1192,8 @@ const EMBED_SLUG = `e2e-embedded-${RUN}`;
 let embeddedId = null;
 await check("owner", "a .md file with embedded images and links imports: images to the shelf, links to numbered references", async () => {
   const png = (await noisePng()).toString("base64");
-  await op.goto(BASE + "/studio/import", { waitUntil: "networkidle" });
+  await op.goto(BASE + "/studio/import", { waitUntil: "load" });
+  await live(op, 'input[type="file"][name="files"]');
   await op.setInputFiles('input[type="file"][name="files"]', {
     name: `${EMBED_SLUG}.md`,
     mimeType: "text/markdown",
@@ -1174,13 +1218,8 @@ await check("owner", "a .md file with embedded images and links imports: images 
 });
 
 await check("owner", "the editor moves links into references, and shelf images go to a chosen gap and side by side", async () => {
-  // "load", not "networkidle" (see the delete check below), then wait for React
-  // to take over the editor: it tags the elements it hydrates
   await op.goto(BASE + "/studio/new", { waitUntil: "load" });
-  await op.waitForFunction(() => {
-    const b = document.querySelector('[data-testid="move-links"]');
-    return !!b && Object.keys(b).some((k) => k.startsWith("__reactProps"));
-  });
+  await live(op, '[data-testid="move-links"]');
   await op.fill("#f-body", "Text with [a link](https://example.org/a) here.\n\nMore text.\n\n## Further reading\n\n- [B](https://example.org/b) (Pub)\n");
   await op.click('[data-testid="move-links"]');
   const body = await op.inputValue("#f-body");
@@ -1197,7 +1236,7 @@ await check("owner", "the editor moves links into references, and shelf images g
   let blocks = (await op.inputValue("#f-body")).split("\n\n");
   assert(blocks.length === 3 && blocks[0] === "Text with a link[1](#src-1) here." && blocks[1].startsWith("![") && blocks[2] === "More text.\n", JSON.stringify(blocks));
   // picked up by its picture (in the middle of the card is the caption box)
-  await asset.dragTo(op.locator(".st-ar-row").first(), { sourcePosition: { x: 40, y: 40 } });
+  await dragInto(op, asset, op.locator(".st-ar-row").first(), { x: 40, y: 40 });
   blocks = (await op.inputValue("#f-body")).split("\n\n");
   assert(blocks.length === 3 && /^!\[[^\]]*\]\([^)]+\)\n!\[/.test(blocks[1]), `not side by side: ${JSON.stringify(blocks[1])}`);
   assert((await op.locator('[data-testid="arrange-figure"]').count()) === 2, "two figures expected in Arrange");
@@ -1205,11 +1244,11 @@ await check("owner", "the editor moves links into references, and shelf images g
 
 await check("owner", "deleting removes the article and its pin", async () => {
   for (const slug of [NEW_SLUG, CONTROL, IMPORT_SLUG, IMPORT_CONTROL, EMBED_SLUG]) {
-    // not "networkidle": after a write, Next keeps background prefetches of the
-    // regenerating pages open, which never lets the network go idle
     await op.goto(BASE + "/studio", { waitUntil: "load" });
-    const btn = await op.waitForSelector(`tr[data-slug="${slug}"] button.st-danger`, { timeout: 10_000 }).catch(() => null);
+    const sel = `tr[data-slug="${slug}"] button.st-danger`;
+    const btn = await op.waitForSelector(sel, { timeout: 10_000 }).catch(() => null);
     assert(btn, `no delete button for ${slug}`);
+    await live(op, sel);
     await Promise.all([op.waitForURL(/\/studio\?deleted=1/, { timeout: 15_000 }), btn.click()]);
   }
   const slugs = await studioSlugs();
@@ -1221,8 +1260,10 @@ await check("owner", "deleting removes the article and its pin", async () => {
 await check("owner", "once no article shows an image, the shelf deletes it", async () => {
   await op.goto(BASE + "/studio/new", { waitUntil: "load" });
   const id = mediaUrl.slice(7, -5);
-  const btn = await op.waitForSelector(`.st-asset[data-id="${id}"] .st-chip-danger`, { timeout: 10_000 }).catch(() => null);
+  const del = `.st-asset[data-id="${id}"] .st-chip-danger`;
+  const btn = await op.waitForSelector(del, { timeout: 10_000 }).catch(() => null);
   assert(btn, "the image is not on the shelf");
+  await live(op, del);
   await btn.click();
   await op.waitForSelector(`.st-asset[data-id="${id}"]`, { state: "detached", timeout: 10_000 });
   assert((await get(mediaUrl)).status === 404, "the image is still served");
