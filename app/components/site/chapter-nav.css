@@ -53,7 +53,7 @@ html:has(.cnav) {
 .cnav-in {
   position: relative;
   isolation: isolate;
-  width: min(1240px, 100%);
+  width: min(var(--card-w), 100%);
   height: var(--cnav-row);
   display: flex;
   align-items: flex-end;
@@ -114,6 +114,7 @@ html:has(.cnav) {
   line-height: 1;
   color: var(--burgundy);
   text-decoration: none;
+  text-shadow: var(--rubbed);
   transform-origin: 0 100%;
   transition:
     transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -134,6 +135,7 @@ html:has(.cnav) {
 }
 .cnav[data-stuck] .cnav-mark {
   transform: translateY(-3px) scale(0.8);
+  text-shadow: none; /* on the strip's own paper */
 }
 
 /* the chapters */
@@ -227,7 +229,7 @@ html:has(.cnav) {
 /* in the strip, the tags give way to it */
 .cnav[data-stuck] .cnav-list a {
   background: transparent;
-  color: rgba(74, 12, 24, 0.68);
+  color: var(--muted);
 }
 .cnav[data-stuck] .cnav-list a::before {
   opacity: 0;

@@ -103,7 +103,7 @@ npm run test:rule        # the owner rule fails closed
 npm run test:unit        # graph, layout, quick read, schema
 npm run build
 npm start &              # a production build, in another shell:
-npm run test:e2e         # 76 checks: reading flow, board sheets, drafts, access, owner flow, publishing from the list, PDF from the editor, references, images and Arrange, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox, the world view and the lookout that opens it at a scene
+npm run test:e2e         # 85 checks: reading flow, board sheets, drafts, access, owner flow, publishing from the list, PDF from the editor, references, images and Arrange, downloads, uploads, replay attacks, the intro, the projects sketchbook, the contact form and inbox, the CV upload and download, the world view and the lookout that opens it at a scene
 ```
 
 `test:e2e` reads `AUTH_SECRET` and `OWNER_GITHUB_ID` from `.env.local` (or the environment) and mints fresh session cookies through `scripts/mint-session.mjs`. Set `BASE_URL` if the server isn't on port 3000, and `DATABASE_URL` when the server runs on Postgres.
@@ -111,7 +111,7 @@ npm run test:e2e         # 76 checks: reading flow, board sheets, drafts, access
 ## Production (Vercel + Postgres)
 
 1. Create a Postgres database (Neon, Supabase or Vercel Postgres) and set `DATABASE_URL` (server-only).
-2. Create the tables and copy the Markdown articles into it (on a site that's already live, run `db:migrate` before deploying code that adds a migration, such as `0005_sources_assets.sql`, or before saving a geopolitics or economics article, which need `0006_geopolitics_topic.sql` and `0007_economics_topic.sql`):
+2. Create the tables and copy the Markdown articles into it (on a site that's already live, run `db:migrate` before deploying code that adds a migration, such as `0005_sources_assets.sql`, or before saving a geopolitics or economics article, which need `0006_geopolitics_topic.sql` and `0007_economics_topic.sql`, or before uploading a CV, which needs `0008_cv_file.sql`):
    - `DATABASE_URL=... npm run db:migrate`
    - `DATABASE_URL=... npm run db:seed` (existing rows are kept; pass `-- --overwrite` to replace them)
 3. Set `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `OWNER_GITHUB_ID` and `DATABASE_URL` for **Production** only. Preview deployments get no owner variables.
@@ -132,9 +132,9 @@ npm run test:e2e         # 76 checks: reading flow, board sheets, drafts, access
 
 ## Security model (three gates)
 
-1. **`proxy.ts`:** sends anyone without an owner session from `/studio/*` to `/signin`. That includes the image upload route, `/studio/assets`.
+1. **`proxy.ts`:** sends anyone without an owner session from `/studio/*` to `/signin`. That includes the upload routes, `/studio/assets` (images) and `/studio/cv/file` (the CV).
 2. **Each studio page:** calls `isOwner()` again and redirects if it fails.
-3. **`await requireOwner()`:** the first statement of every server action, and of every route handler under `app/studio/` (`npm run check:guards` enforces both). This is the gate that protects the data. The image route also refuses requests whose `Origin` is another site. Actions can be POSTed to any URL, so the e2e suite replays the owner's save request to `/blog` with no cookie, a stranger's session and a forged session, then runs a control replay with the owner's session.
+3. **`await requireOwner()`:** the first statement of every server action, and of every route handler under `app/studio/` (`npm run check:guards` enforces both). This is the gate that protects the data. The upload routes also refuse requests whose `Origin` is another site. Actions can be POSTed to any URL, so the e2e suite replays the owner's save request to `/blog` with no cookie, a stranger's session and a forged session, then runs a control replay with the owner's session.
 
 Sessions are JWTs with an absolute lifetime of 8 hours. The session callback re-checks the numeric GitHub id on every request, so removing `OWNER_GITHUB_ID` locks everyone out immediately. Rotating `AUTH_SECRET` signs everyone out.
 

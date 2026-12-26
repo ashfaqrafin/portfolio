@@ -592,9 +592,38 @@ export default function ThreadBoard({
       data-dragging={dragging ? "" : undefined}
     >
       <header className="tb-head">
-        <Heading className="tb-title" id={`${uid}-title`}>
-          The Thread Board
-        </Heading>
+        <div>
+          <Heading className="tb-title" id={`${uid}-title`}>
+            The Thread Board
+          </Heading>
+          <p className="tb-lede">Everything I&rsquo;ve written, pinned by lane and tied by thread. Pull a pin to read it.</p>
+        </div>
+        <div className="tb-views" role="group" aria-label="Layout">
+          <a
+            className="tb-chip tb-view"
+            href={`#${uid}-board`}
+            aria-pressed={mode === "board"}
+            role="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setMode("board");
+            }}
+          >
+            Board
+          </a>
+          <a
+            className="tb-chip tb-view"
+            href={`#${uid}-list`}
+            aria-pressed={mode === "list"}
+            role="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setMode("list");
+            }}
+          >
+            List
+          </a>
+        </div>
       </header>
 
       {sheets.length > 1 && (
@@ -891,32 +920,6 @@ export default function ThreadBoard({
           </svg>
           <input type="search" placeholder="search the threads…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
-        <div className="tb-views" role="group" aria-label="Layout">
-          <a
-            className="tb-chip tb-view"
-            href={`#${uid}-board`}
-            aria-pressed={mode === "board"}
-            role="button"
-            onClick={(e) => {
-              e.preventDefault();
-              setMode("board");
-            }}
-          >
-            Board
-          </a>
-          <a
-            className="tb-chip tb-view"
-            href={`#${uid}-list`}
-            aria-pressed={mode === "list"}
-            role="button"
-            onClick={(e) => {
-              e.preventDefault();
-              setMode("list");
-            }}
-          >
-            List
-          </a>
-        </div>
         <ul className="tb-legend" aria-label="Legend">
           <li>
             <svg viewBox="0 0 34 10" aria-hidden="true">

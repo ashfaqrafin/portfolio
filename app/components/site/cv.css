@@ -6,35 +6,45 @@
 .cv {
   display: grid;
   gap: clamp(26px, 3.6vw, 40px);
-  padding: clamp(20px, 3.4vw, 44px) clamp(18px, 4vw, 52px) clamp(28px, 4vw, 52px);
+  padding: var(--sheet-pad);
 }
 
+/* the same title block as the sketchbook's pages (projects/sketchbook.css) */
 .cv-block {
   display: flex;
-  border: 1.5px solid var(--ink);
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid rgba(74, 12, 24, 0.3);
 }
 .cv-cell {
   display: grid;
-  gap: 4px;
-  padding: 9px 16px 10px;
+  align-content: start;
+  gap: 3px;
+  padding: 8px 18px 9px;
+}
+.cv-cell:first-child {
+  padding-left: 0;
+}
+.cv-cell:last-child {
+  padding-right: 0;
 }
 .cv-cell + .cv-cell {
-  border-left: 1.5px solid var(--ink);
+  border-left: 1px solid var(--hair);
 }
 .cv-cell-grow {
   flex: 1;
+  min-width: 0;
 }
 .cv-lbl {
   font-family: var(--font-mono), monospace;
-  font-size: 10px;
-  letter-spacing: 0.2em;
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--thread);
+  color: var(--muted);
 }
 .cv-val {
   font-family: var(--font-mono), monospace;
-  font-size: 14px;
-  letter-spacing: 0.08em;
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
@@ -45,14 +55,14 @@
   margin: 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(36px, 4.6vw, 60px);
+  font-size: var(--title-size);
   line-height: 1;
   letter-spacing: -0.01em;
 }
 .cv-about {
   margin: 14px 0 0;
   font-family: var(--font-read), Georgia, serif;
-  font-size: clamp(18px, 1.5vw, 21px);
+  font-size: var(--open-size);
   line-height: 1.5;
 }
 .cv-links {
@@ -67,29 +77,53 @@
 .cv-links a {
   color: var(--ink);
 }
-.cv-print {
-  margin-top: 20px;
-  min-height: 42px;
-  padding: 0 20px;
-  border: 1.5px solid var(--ink);
+/* take it away: the CV I uploaded, or this page as a PDF */
+.cv-take {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 22px;
+}
+.cv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1.6px solid var(--ink);
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-mono), monospace;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: var(--tag-space);
   text-transform: uppercase;
+  text-decoration: none;
   cursor: var(--cursor-pointer, pointer);
-  transition: background 0.2s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
 }
-.cv-print:hover {
+.cv-btn[data-quiet] {
+  background: transparent;
+  color: var(--ink);
+}
+.cv-btn:hover {
   background: var(--thread);
   border-color: var(--thread);
+  color: var(--paper);
 }
-.cv-print:focus-visible {
+.cv-btn:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
+}
+.cv-size {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
 }
 @media (scripting: none) {
   .cv-print {
@@ -107,12 +141,12 @@
   border-bottom: 1.5px solid var(--ink);
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(23px, 2.2vw, 30px);
+  font-size: var(--part-size);
   line-height: 1.1;
 }
 .cv-no {
-  font-family: var(--font-mono), monospace;
-  font-size: 12px;
+  font-size: var(--part-no);
+  line-height: 0.8;
   color: var(--thread);
 }
 .cv-entries {
@@ -125,7 +159,7 @@
   grid-template-columns: minmax(96px, 0.16fr) minmax(0, 1fr);
   gap: 18px;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(74, 12, 24, 0.16);
+  border-bottom: 1px solid var(--hair);
   break-inside: avoid;
 }
 .cv-when {
@@ -163,7 +197,7 @@
   font-family: var(--font-mono), monospace;
   font-size: 11.5px;
   letter-spacing: 0.06em;
-  color: rgba(74, 12, 24, 0.8);
+  color: var(--muted);
 }
 .cv-notes {
   margin: 8px 0 0;
@@ -190,17 +224,17 @@
 }
 
 @media (max-width: 640px) {
-  .cv-block {
-    flex-wrap: wrap;
+  .cv-cell {
+    padding: 7px 12px 8px;
   }
-  .cv-cell-grow {
-    flex-basis: 100%;
+  /* what kind of thing it is, on its own line under its name */
+  .cv-kind {
+    display: block;
+    margin-top: 8px;
   }
-  .cv-cell-grow + .cv-cell {
-    border-left: 0;
-  }
-  .cv-cell:not(.cv-cell-grow) {
-    border-top: 1.5px solid var(--ink);
+  .cv-dot,
+  .cv-when:empty {
+    display: none;
   }
   .cv-entries > li {
     grid-template-columns: minmax(0, 1fr);
@@ -236,11 +270,14 @@
   }
   .cv.sheet::before,
   .cv.sheet::after,
-  .cv-print {
+  .cv-take {
     display: none;
   }
   .cv-part {
     break-inside: auto;
+  }
+  .cv-no {
+    font-size: 1.3em;
   }
   .cv-part h2 {
     break-after: avoid;

@@ -148,7 +148,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 18px;
   padding-top: 22px;
-  border-top: 1.5px dashed rgba(140, 47, 67, 0.4);
+  border-top: 1.5px dashed var(--seam);
 }
 .pjc-pager a {
   display: grid;

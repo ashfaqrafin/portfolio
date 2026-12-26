@@ -40,14 +40,14 @@ From the project folder on your laptop, using the **session pooler** URL:
 
 ```bash
 export DATABASE_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require'
-npm run db:migrate   # creates the articles, messages and assets tables, and locks the Data API
+npm run db:migrate   # creates the articles, messages, assets and CV tables, and locks the Data API
 npm run db:seed      # copies content/articles/*.md into the database
 unset DATABASE_URL
 ```
 
 Running `db:seed` again later is safe: it skips articles that are already there.
 
-**Updating a site that's already live:** when a change adds a file to `db/migrations/`, run `npm run db:migrate` (session pooler URL, as above) *before* pushing the code. Migration `0005_sources_assets.sql` adds the articles' `sources` column and the `assets` table for studio images. Code that expects the column fails to read articles until the migration has run. Migrations `0006_geopolitics_topic.sql` and `0007_economics_topic.sql` allow the geopolitics and economics topics. The site reads fine without them, but saving or importing an article in either topic fails until they have run.
+**Updating a site that's already live:** when a change adds a file to `db/migrations/`, run `npm run db:migrate` (session pooler URL, as above) *before* pushing the code. Migration `0005_sources_assets.sql` adds the articles' `sources` column and the `assets` table for studio images. Code that expects the column fails to read articles until the migration has run. Migrations `0006_geopolitics_topic.sql` and `0007_economics_topic.sql` allow the geopolitics and economics topics. The site reads fine without them, but saving or importing an article in either topic fails until they have run. Migration `0008_cv_file.sql` adds the table for the CV you upload in the studio. The site builds and reads fine without it, but uploading a CV fails until it has run.
 
 ## 4. Create the GitHub sign-in app (production)
 
@@ -108,6 +108,7 @@ On the production URL:
   - **Download PDF:** the article as it is on screen, laid out as the article page prints it; choose "Save as PDF" in the print dialog.
   - **Draft or Published:** drafts stay private. **Publish** on a draft in the list puts it live in one click; **Unpublish** takes a piece back to draft.
   - **Import .md:** upload up to 10 Markdown files at once.
+  - **CV:** upload the PDF that visitors download from `/cv` (up to 4 MB), replace it, or take it down.
   - **Inbox:** read and delete contact-form messages.
 - **Saving updates the live site immediately.** Articles go to Supabase, so there's no redeploy and no git commit.
 

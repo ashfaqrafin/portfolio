@@ -28,6 +28,10 @@ Short quotes from people you've worked with, pinned as notes under the projects 
 
 A section with nothing in it isn't shown, so the CV can start small and grow.
 
+**Your own PDF:** sign in, open **Studio → CV** and drop a PDF in (up to 4 MB). `/cv` then shows **Download CV** first, with the file's size, and **Print this page** beside it. Visitors get exactly the file you uploaded, named after `name` in the profile (`Your-Name-CV.pdf`). Uploading another one replaces it, and **Take it down** removes it, both at once and with no redeploy. While there's no PDF, the page keeps its **Save as PDF** button.
+
+On the live site the file is kept in the database (the `cv_file` table, from migration `0008_cv_file.sql`); without `DATABASE_URL` it's `content/cv/cv.pdf`.
+
 ## Case studies: `content/projects/cases/<slug>.md`
 
 The drafting file behind a project's sketchbook page, shown on the project's own page (`/projects/<slug>`) under its sketchbook page.
@@ -94,7 +98,9 @@ The rules the site keeps, its ink and type, the drawings it's made from (shown b
 | `lib/projects/cases.ts` | reading a case study |
 | `app/projects/[slug]/` | a project's own page and its card |
 | `app/cv/`, `app/making/` | the CV and the making-of, with their cards |
+| `lib/cv/`, `app/studio/cv/`, `app/cv/download/` | the uploaded CV: its store and checks, the studio page that uploads it, the public download |
 | `app/components/site/SiteFooter.tsx` | the foot of every page but the film's |
 | `app/components/site/Voices.tsx` | the quotes under the projects |
 | `lib/og/` | the share cards' shared parts and fonts |
 | `tests/site.test.ts` | checks every file above |
+| `tests/cv.test.ts` | checks what counts as a PDF, and the download's name |

@@ -9,11 +9,12 @@
   /* the economics skin's rising line (pin, popup, article) */
   --ledger-chart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 16' fill='none' stroke='%238c2f43' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1V14.5H27' stroke-width='1' opacity='.55'/%3E%3Cpath d='M3 12 8.5 8l4 2 6-5 6-2.5' stroke-width='1.6'/%3E%3Cpath d='M21.2 2l3.3.5-1.1 3.1' stroke-width='1.6'/%3E%3C/svg%3E");
   --thread-hi: #f2c4cb;
-  --muted: #9b747a;
+  --muted: #83585d; /* the ink thinned: labels and small print, still 5:1 on the paper */
   --rail: rgba(140, 47, 67, 0.28);
-  --grid: rgba(74, 12, 24, 0.13);
-  --cream: #faf5eb;
+  --hair: rgba(74, 12, 24, 0.18); /* a ruled hairline */
+  --seam: rgba(140, 47, 67, 0.4); /* a stitched line */
   --paper: #f8f3ea;
+  --cream: var(--paper); /* the paper, showing through the ink */
   --note: #fffaf0;
   --paper-deep: #f3ecdf; /* the pages under a page */
   --page: #f0e6d2; /* cream paper the sketchbook page sits on */
@@ -27,6 +28,44 @@
   --dot-3: #d7a8b1;
   /* the one bright colour on the site: the red rag of the world view */
   --flag: #c8102e;
+
+  /* pencil rubbed out round a word written straight on the desk, so it reads
+     over the burgundy shading */
+  --rubbed: 0 0 2px var(--page), 0 0 4px var(--page), 0 0 8px var(--page), 0 0 12px var(--page), 0 0 18px var(--page), 0 0 26px var(--page);
+
+  /* the drafting paper every drawing on the site sits on: one grid, on the
+     card's own paper (the hero's is drawn by its shader to match) */
+  --grid: rgba(74, 12, 24, 0.11);
+  --graph:
+    linear-gradient(var(--grid) 1px, transparent 1px) -1px -1px / 22px 22px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) -1px -1px / 22px 22px,
+    var(--paper);
+
+  /* one card: its width and the margin inside its edge */
+  --card-w: 1240px;
+  --card-pad: clamp(14px, 1.8vw, 24px);
+  /* one heading and one line under it, whatever the section */
+  --head-size: clamp(32px, 4vw, 54px);
+  --lede-size: clamp(16px, 1.3vw, 18.5px);
+  --lede-w: 62ch;
+  /* the long sheets (the CV, the making of): their margin, title, opening
+     lines, and each part's number and name */
+  --sheet-pad: clamp(20px, 3.8vw, 52px) clamp(18px, 4vw, 54px) clamp(28px, 4.4vw, 60px);
+  --title-size: clamp(36px, 4.8vw, 64px);
+  --open-size: clamp(18px, 1.5vw, 21px);
+  --part-size: clamp(24px, 2.5vw, 34px);
+  --part-no: clamp(36px, 4vw, 54px);
+  /* one tag: every button, tab and filter */
+  --tag-h: 40px;
+  --tag-size: 11px;
+  --tag-space: 0.14em;
+  --round: 40px; /* the round ones: previous, next, play */
+}
+@media (max-width: 720px) {
+  :root {
+    --card-pad: 12px;
+    --round: 44px;
+  }
 }
 
 

@@ -4,34 +4,31 @@
 .mk {
   display: grid;
   gap: clamp(40px, 6vw, 72px);
-  padding: clamp(24px, 4vw, 56px) clamp(18px, 4vw, 56px) clamp(32px, 5vw, 64px);
+  padding: var(--sheet-pad);
 }
 
-.mk-head {
-  max-width: 64ch;
-}
 .mk-kicker {
   margin: 0;
   font-family: var(--font-mono), monospace;
   font-size: 11px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--thread);
+  color: var(--muted);
 }
 .mk-title {
   margin: 12px 0 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(38px, 5.4vw, 72px);
+  font-size: var(--title-size);
   line-height: 1;
   letter-spacing: -0.01em;
 }
 .mk-lede {
-  margin: 18px 0 0;
+  max-width: 62ch;
+  margin: 14px 0 0;
   font-family: var(--font-read), Georgia, serif;
-  font-style: italic;
-  font-size: clamp(19px, 1.7vw, 24px);
-  line-height: 1.4;
+  font-size: var(--open-size);
+  line-height: 1.5;
 }
 
 /* a part: its number, as on a seam, and its name */
@@ -47,7 +44,7 @@
 .mk-no {
   margin: 0;
   font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(44px, 5vw, 66px);
+  font-size: var(--part-no);
   line-height: 0.9;
   color: var(--thread);
 }
@@ -55,8 +52,8 @@
   margin: 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(26px, 2.8vw, 38px);
-  line-height: 1.05;
+  font-size: var(--part-size);
+  line-height: 1.1;
 }
 .mk-part h2 + * {
   margin-top: clamp(20px, 2.6vw, 30px);
@@ -94,10 +91,10 @@
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   padding: 12px 0;
-  border-top: 1px solid rgba(74, 12, 24, 0.16);
+  border-top: 1px solid var(--hair);
 }
 .mk-rules li:last-child {
-  border-bottom: 1px solid rgba(74, 12, 24, 0.16);
+  border-bottom: 1px solid var(--hair);
 }
 .mk-rules li::before {
   content: counter(rule, decimal-leading-zero);
@@ -113,7 +110,7 @@
 /* the inks: chips with a wobbly edge, like everything else */
 .mk-swatches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
   gap: 18px;
   margin: 0;
   padding: 0;
@@ -121,6 +118,7 @@
 }
 .mk-swatches li {
   display: grid;
+  align-content: start;
   gap: 3px;
 }
 .mk-chip {
@@ -168,7 +166,7 @@
   align-content: start;
   gap: 4px;
   padding-top: 14px;
-  border-top: 1.5px dashed rgba(140, 47, 67, 0.4);
+  border-top: 1.5px dashed var(--seam);
 }
 .mk-type-sample {
   min-height: 56px;
@@ -239,6 +237,9 @@
   width: 100%;
   height: auto;
 }
+.mk-one-ink img {
+  filter: url(#one-ink);
+}
 .mk-print-bare {
   padding: 0;
   background: none;
@@ -280,7 +281,7 @@
   align-items: baseline;
   gap: 12px;
   padding: 10px 0;
-  border-top: 1px solid rgba(74, 12, 24, 0.16);
+  border-top: 1px solid var(--hair);
 }
 .mk-scene-at {
   font-family: var(--font-mono), monospace;
@@ -304,11 +305,11 @@
   grid-template-columns: minmax(110px, 0.28fr) minmax(0, 1fr);
   gap: 16px;
   padding: 12px 0;
-  border-top: 1px solid rgba(74, 12, 24, 0.16);
+  border-top: 1px solid var(--hair);
 }
 .mk-motion > div:last-child,
 .mk-spec > div:last-child {
-  border-bottom: 1px solid rgba(74, 12, 24, 0.16);
+  border-bottom: 1px solid var(--hair);
 }
 .mk-motion dt {
   font-family: var(--font-hand), cursive;
@@ -332,6 +333,15 @@
   line-height: 1.5;
 }
 
+@media (max-width: 480px) {
+  /* two abreast: the odd one out takes the whole row */
+  .mk-swatches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mk-swatches li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 720px) {
   .mk-row-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));

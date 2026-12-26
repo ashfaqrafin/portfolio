@@ -30,16 +30,17 @@
   margin: 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(32px, 4vw, 54px);
+  font-size: var(--head-size);
   line-height: 1;
   letter-spacing: -0.01em;
 }
 .ct-lede {
-  max-width: 52ch;
+  max-width: var(--lede-w);
   margin: 10px 0 0;
   font-family: var(--font-read), Georgia, serif;
-  font-size: clamp(16px, 1.3vw, 18.5px);
+  font-size: var(--lede-size);
   line-height: 1.5;
+  text-wrap: balance;
 }
 .ct-status {
   margin: 0;
@@ -96,13 +97,9 @@
   }
 }
 .ct-scene {
-  border-top: 1px solid rgba(74, 12, 24, 0.16);
-  border-bottom: 1px solid rgba(74, 12, 24, 0.16);
-  background-color: rgba(255, 252, 246, 0.5);
-  background-image:
-    linear-gradient(rgba(140, 47, 67, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(140, 47, 67, 0.06) 1px, transparent 1px);
-  background-size: 24px 24px;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  background: var(--graph);
 }
 
 /* ── the form and the packet label ─────────────────────────────────────── */
@@ -147,7 +144,7 @@
   border-radius: 4px;
   background:
     repeating-linear-gradient(transparent 0 27px, rgba(140, 47, 67, 0.16) 27px 28px) 0 5px / 100% 28px local,
-    rgba(255, 252, 246, 0.7);
+    var(--note);
   font-family: var(--font-read), Georgia, serif;
   font-size: 17px;
   line-height: 28px;
@@ -155,7 +152,7 @@
 }
 .ct-textarea::placeholder,
 .ct-input::placeholder {
-  color: rgba(155, 116, 122, 0.85);
+  color: var(--muted);
 }
 .ct-textarea:focus-visible,
 .ct-input:focus-visible {
@@ -185,18 +182,29 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1.5px solid var(--ink);
+  min-height: var(--tag-h);
+  padding: 0 15px;
   border-radius: 999px;
+  isolation: isolate;
   font-family: var(--font-mono), monospace;
-  font-size: 11px;
-  letter-spacing: 0.14em;
+  font-size: var(--tag-size);
+  font-weight: 700;
+  letter-spacing: var(--tag-space);
   text-transform: uppercase;
   cursor: var(--cursor-pointer, pointer);
   transition:
     background 0.2s ease,
     color 0.2s ease;
+}
+.ct-chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1.6px solid var(--ink);
+  border-radius: inherit;
+  filter: url(#tb-rough-s);
+  pointer-events: none;
 }
 .ct-chip input {
   position: absolute;
@@ -462,14 +470,14 @@
   align-items: center;
   min-height: 48px;
   padding: 0 24px;
-  border: 1.5px solid var(--ink);
+  border: 1.6px solid var(--ink);
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-mono), monospace;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: var(--tag-space);
   text-transform: uppercase;
   cursor: var(--cursor-pointer, pointer);
   transition:
@@ -577,7 +585,7 @@
   margin: 0;
   min-width: 0;
   padding-bottom: 2px;
-  border-bottom: 1px solid rgba(74, 12, 24, 0.22);
+  border-bottom: 1px solid var(--hair);
 }
 .ct-hand {
   font-family: var(--font-hand), cursive;
@@ -670,7 +678,7 @@
   gap: 8px 28px;
   margin: clamp(26px, 3vw, 38px) 0 0;
   padding-top: 16px;
-  border-top: 1px solid rgba(74, 12, 24, 0.2);
+  border-top: 1px solid var(--hair);
 }
 .ct-direct > span {
   font-family: var(--font-mono), monospace;
@@ -730,6 +738,16 @@
   }
   .ct-body {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* the address, GitHub and the CV on as few lines as they need */
+  .ct-direct {
+    gap: 2px 14px;
+  }
+  .ct-pill {
+    letter-spacing: 0.1em;
+  }
+  .ct-direct > span {
+    flex-basis: 100%;
   }
   .ct-label {
     rotate: 0deg;
