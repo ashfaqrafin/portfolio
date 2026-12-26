@@ -1,7 +1,7 @@
 /* ── The owner studio: same paper, plainer furniture ──────────────────── */
 
 .st-bar {
-  width: min(1240px, 100%);
+  width: min(var(--card-w), 100%);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -15,6 +15,7 @@
   line-height: 1;
   color: var(--burgundy);
   text-decoration: none;
+  text-shadow: var(--rubbed);
 }
 .st-mark span {
   margin-left: 6px;
@@ -22,13 +23,19 @@
   font-size: 11px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink);
 }
+/* on a slip of paper, like the public pages' tags, so it reads over the desk's pencil shading */
 .st-nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
+  margin-bottom: 8px;
+  padding: 7px 14px 9px;
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1.4px var(--ink);
   font-family: var(--font-mono), monospace;
   font-size: 11.5px;
   letter-spacing: 0.16em;
@@ -56,7 +63,7 @@
 }
 
 .st-sheet {
-  width: min(1240px, 100%);
+  width: min(var(--card-w), 100%);
 }
 .st-head {
   display: flex;
@@ -166,8 +173,11 @@
 }
 
 .st-signin {
-  width: min(560px, 100%);
-  padding: clamp(28px, 5vw, 48px);
+  width: min(720px, 100%);
+  padding: clamp(24px, 5vw, 56px) clamp(18px, 5vw, 56px);
+}
+.st-signin .st-h1 {
+  font-size: var(--head-size);
 }
 
 .st-alert,
@@ -185,7 +195,7 @@
   color: var(--ink);
 }
 .st-toast {
-  width: min(1240px, 100%);
+  width: min(var(--card-w), 100%);
   border-style: dashed;
 }
 .st-toast a {
@@ -289,7 +299,7 @@
 
 /* editor */
 .st-editor {
-  width: min(1240px, 100%);
+  width: min(var(--card-w), 100%);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
   gap: 22px;
@@ -695,6 +705,39 @@
 .st-link:disabled {
   opacity: 0.4;
   cursor: var(--cursor-default, default);
+}
+
+/* the CV that's up, over the place to drop a new one */
+.st-cv-now {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding: 16px 18px 15px;
+  border: 1.6px solid var(--ink);
+  border-radius: 4px;
+  background: var(--note);
+}
+.st-cv-now[aria-busy="true"] {
+  opacity: 0.6;
+}
+.st-cv-now:not([data-has]) {
+  border-style: dashed;
+}
+.st-cv-now .st-kicker {
+  margin: 0;
+}
+.st-cv-now p {
+  overflow-wrap: anywhere;
+}
+.st-cv-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 6px 0 0;
+  font-family: var(--font-mono), monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 /* the image shelf */

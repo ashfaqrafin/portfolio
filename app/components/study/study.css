@@ -10,14 +10,13 @@
 .ed-head {
   display: grid;
   gap: 10px;
-  max-width: 64ch;
 }
 .ed-h2 {
   margin: 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(32px, 4vw, 54px);
-  line-height: 1.02;
+  font-size: var(--head-size);
+  line-height: 1;
   letter-spacing: -0.01em;
 }
 .ed-h2-hand {
@@ -26,22 +25,24 @@
   color: var(--thread);
 }
 .ed-lede {
+  max-width: var(--lede-w);
   margin: 0;
   font-family: var(--font-read), Georgia, serif;
-  font-size: clamp(16px, 1.3vw, 18.5px);
-  line-height: 1.55;
+  font-size: var(--lede-size);
+  line-height: 1.5;
+  text-wrap: balance;
 }
 
-/* the plate: faint graph paper with pencil scratched in round its edges (the
-   hero's shading), him, the scene over him, and the tags over that */
+/* the plate: the site's graph paper with pencil scratched in round its edges
+   (the hero's shading), him, the scene over him, and the tags over that. The
+   paper has to be here, on the stage: the shading multiplies over what's in
+   it, and over nothing it comes out on white */
 .ed-stage {
   position: relative;
   height: clamp(560px, 80vh, 760px);
   overflow: hidden;
   isolation: isolate;
-  background:
-    linear-gradient(rgba(74, 12, 24, 0.045) 1px, transparent 1px) 0 0 / 26px 26px,
-    linear-gradient(90deg, rgba(74, 12, 24, 0.045) 1px, transparent 1px) 0 0 / 26px 26px;
+  background: var(--graph);
 }
 .ed-stage::before {
   content: "";
@@ -56,10 +57,10 @@
 .ed-stage::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 1.5px; /* the wobble stays inside the stage, which clips it */
   z-index: 5;
   pointer-events: none;
-  border: 1.5px solid var(--ink);
+  border: 1.6px solid var(--ink);
   filter: url(#tb-rough-s);
 }
 .ed-gl {
@@ -113,9 +114,8 @@
   height: 90%;
   width: auto;
   transform: translateX(-50%);
-  /* toned towards the engraving the scene redraws him as */
-  filter: sepia(0.4) saturate(0.75) contrast(1.05);
-  opacity: 0.85;
+  /* in the site's one ink, as the scene prints him */
+  filter: url(#one-ink);
 }
 /* the scene draws him once it's ready */
 .ed-stage[data-ready] .ed-poster {

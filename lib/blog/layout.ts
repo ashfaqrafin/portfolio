@@ -12,7 +12,7 @@ export const PIN_FEATURED = { w: 226, h: 126 } as const;
 export const COLLIDE_PAD = 26;
 export const STEPS = 520;
 /** margins around the pins: lane labels on the left, the tape-measure date axis below */
-export const MARGIN = { l: 132, r: 56, t: 96, b: 96 } as const;
+export const MARGIN = { l: 132, r: 56, t: 96, b: 120 } as const;
 /** where a thread meets its pin: the pin head, this far below the card's top edge */
 export const HEAD_DY = 8;
 /** length of thread drawn in front of the card so it visibly leaves the pin */

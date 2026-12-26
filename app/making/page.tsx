@@ -158,11 +158,11 @@ export default function MakingPage() {
           <figure className="mk-fig">
             <div className="mk-row mk-row-2">
               <Print src="/making/education-source.webp" w={640} h={960} alt="The education portrait as it was drawn: me in a burgundy suit, in full colour, on its original chequered background." />
-              <Print src="/education/avatar.webp" w={496} h={1200} alt="The same portrait on the site: cut out, its colours toned to the paper, contours inked." className="mk-print-bare" />
+              <Print src="/education/avatar.webp" w={496} h={1200} alt="The same portrait on the site: cut out and printed in burgundy ink, contours inked." className="mk-print-bare mk-one-ink" />
             </div>
             <figcaption>
-              <strong>The education plate.</strong> The portrait, and what <code>npm run education:art</code> makes of it: cut out of its ground, its own
-              colours toned to the paper, contours inked and a few hatched strokes laid in the folds. On the page, three subjects orbit it as balls of
+              <strong>The education plate.</strong> The portrait, and what <code>npm run education:art</code> makes of it: cut out of its ground. The page
+              prints it in the site&rsquo;s one ink, inks the contours and lays a few hatched strokes in the folds; three subjects orbit it as balls of
               particles in three.js.
             </figcaption>
           </figure>

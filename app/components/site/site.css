@@ -12,7 +12,7 @@
 .site-masthead {
   position: relative;
   z-index: 1;
-  width: min(1240px, 100%);
+  width: min(var(--card-w), 100%);
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -27,6 +27,7 @@
   line-height: 1;
   color: var(--burgundy);
   text-decoration: none;
+  text-shadow: var(--rubbed);
 }
 .site-mark svg {
   position: absolute;
@@ -81,8 +82,8 @@
 /* the paper card everything sits on: a doubled, wobbly outline like the hero's */
 .sheet {
   position: relative;
-  width: min(1240px, 100%);
-  padding: clamp(14px, 1.8vw, 24px);
+  width: min(var(--card-w), 100%);
+  padding: var(--card-pad);
   background: var(--paper);
   color: var(--ink);
   box-shadow:
@@ -120,15 +121,12 @@
     font-size: 10px;
     letter-spacing: 0.16em;
   }
-  .sheet {
-    padding: 12px;
-  }
 }
 
 /* 404 */
 .nf {
   width: min(720px, 100%);
-  padding: clamp(28px, 5vw, 56px);
+  padding: clamp(24px, 5vw, 56px) clamp(18px, 5vw, 56px);
 }
 .nf-kicker {
   margin: 0;
@@ -142,7 +140,7 @@
   margin: 12px 0 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(32px, 5vw, 52px);
+  font-size: var(--head-size);
   line-height: 1.04;
 }
 .nf-sub {
@@ -180,12 +178,12 @@
   padding: 0 clamp(12px, 2.4vw, 32px) clamp(28px, 5vh, 56px);
 }
 .foot-in {
-  width: min(1240px, 100%);
+  width: min(var(--card-w), 100%);
   display: grid;
   justify-items: center;
   gap: 16px;
   padding-top: 26px;
-  border-top: 1.5px dashed rgba(140, 47, 67, 0.4);
+  border-top: 1.5px dashed var(--seam);
   text-align: center;
 }
 .foot-now {
@@ -210,7 +208,7 @@
   font-style: italic;
 }
 .foot-date {
-  color: rgba(74, 12, 24, 0.75);
+  color: var(--muted);
 }
 .foot-links {
   display: flex;
@@ -232,7 +230,7 @@
   font-style: italic;
   font-size: 14px;
   line-height: 1.5;
-  color: rgba(74, 12, 24, 0.75);
+  color: var(--muted);
 }
 @media print {
   .foot {
@@ -242,7 +240,7 @@
 
 /* ── what others say (Voices.tsx): notes pinned under the projects ──────── */
 .voices {
-  width: min(1240px, 100%);
+  width: min(var(--card-w), 100%);
   margin-top: clamp(30px, 4vw, 52px);
 }
 .voices-k {
@@ -321,7 +319,7 @@
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(74, 12, 24, 0.75);
+  color: var(--muted);
 }
 
 /* narrow phones: the mark beside it already goes home, so the tags keep to one line */

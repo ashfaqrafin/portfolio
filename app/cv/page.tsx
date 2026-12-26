@@ -7,6 +7,8 @@ import SiteFooter from "@/app/components/site/SiteFooter";
 import { getBoard } from "@/lib/blog/data";
 import { formatDate } from "@/lib/blog/format";
 import { TOPIC_LABEL } from "@/lib/blog/topics";
+import { getCvFile } from "@/lib/cv";
+import { CV_URL, cvDownloadName, fileSize } from "@/lib/cv/limits";
 import { getProjects } from "@/lib/projects/data";
 import { STATUS_LABEL } from "@/lib/projects/status";
 import { getCv, getProfile } from "@/lib/site/data";
@@ -17,7 +19,11 @@ import "@/app/components/site/cv.css";
 /* The CV, as a spec sheet: a title block, then ruled sections. What only I
    can say comes from content/site/cv.yaml (a section left empty isn't shown);
    the projects, the writing and the tools are read off the site itself, so
-   they're never out of date. Prints to a clean A4 sheet ("Save as PDF"). */
+   they're never out of date.
+
+   When I've uploaded a CV of my own (/studio/cv), that PDF is what's offered to
+   take away. The page itself always prints to a clean A4 sheet, which is the
+   "Save as PDF" while there's nothing uploaded. */
 
 export const metadata: Metadata = {
   title: "CV — Ashfaq Khan Rafin",
@@ -72,7 +78,7 @@ function Part({ no, title, children }: { no: number; title: string; children: Re
 }
 
 export default async function CvPage() {
-  const [profile, cv, projects, board] = await Promise.all([getProfile(), getCv(), getProjects(), getBoard()]);
+  const [profile, cv, projects, board, file] = await Promise.all([getProfile(), getCv(), getProjects(), getBoard(), getCvFile()]);
   const writing = board.index.slice(0, 6);
   const tools = [...new Set([...projects.flatMap((p) => p.stack), ...SITE_TOOLS])];
   const links = [
@@ -98,8 +104,8 @@ export default async function CvPage() {
                   {p.title}
                 </a>
                 <span className="cv-kind">
-                  {" "}
-                  &middot; {p.kind}
+                  <span className="cv-dot"> &middot; </span>
+                  {p.kind}
                   {p.status && <> &middot; {STATUS_LABEL[p.status]}</>}
                   {p.role && <> &middot; {p.role}</>}
                 </span>
@@ -125,7 +131,10 @@ export default async function CvPage() {
                   <a className="stitch" href={`/blog/${a.slug}`}>
                     {a.title}
                   </a>
-                  <span className="cv-kind"> &middot; {TOPIC_LABEL[a.topic]}</span>
+                  <span className="cv-kind">
+                    <span className="cv-dot"> &middot; </span>
+                    {TOPIC_LABEL[a.topic]}
+                  </span>
                 </p>
               </div>
             </li>
@@ -177,7 +186,19 @@ export default async function CvPage() {
               </a>
             ))}
           </p>
-          <PrintButton>Save as PDF</PrintButton>
+          <div className="cv-take">
+            {file ? (
+              <>
+                <a className="cv-btn" href={CV_URL} download={cvDownloadName(profile.name)} data-testid="cv-download">
+                  Download CV <span aria-hidden="true">&darr;</span>
+                </a>
+                <span className="cv-size">PDF, {fileSize(file.size)}</span>
+                <PrintButton quiet>Print this page</PrintButton>
+              </>
+            ) : (
+              <PrintButton>Save as PDF</PrintButton>
+            )}
+          </div>
         </div>
 
         {parts.map(([title, body], i) => (

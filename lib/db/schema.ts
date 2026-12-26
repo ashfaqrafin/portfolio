@@ -58,3 +58,16 @@ export const assets = pgTable(
   },
   (t) => [index("assets_created_idx").on(t.createdAt)],
 );
+
+/* Mirrors db/migrations/0008_cv_file.sql: the CV visitors download, one row. */
+export const cvFile = pgTable(
+  "cv_file",
+  {
+    id: integer("id").primaryKey(),
+    name: text("name").notNull(),
+    size: integer("size").notNull(),
+    data: bytea("data").notNull(),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("cv_file_id_check", sql`${t.id} = 1`)],
+);

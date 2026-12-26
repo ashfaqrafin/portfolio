@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Masthead from "../components/site/Masthead";
+import SiteFooter from "../components/site/SiteFooter";
 import "../studio/studio.css";
 import { signInWithGitHub } from "./actions";
 
@@ -64,6 +65,7 @@ export default function SignInPage({ searchParams }: PageProps<"/signin">) {
           </Link> is open to everyone.
         </p>
       </div>
+      <SiteFooter />
     </main>
   );
 }

@@ -39,8 +39,8 @@
 .hero-card {
   position: relative;
   color: var(--ink);
-  width: min(1240px, 100%);
-  padding: clamp(12px, 1.6vw, 20px) clamp(12px, 1.6vw, 20px) clamp(10px, 1.2vw, 14px);
+  width: min(var(--card-w), 100%);
+  padding: var(--card-pad) var(--card-pad) clamp(10px, 1.2vw, 14px);
   background: var(--card);
   box-shadow:
     0 1px 0 rgba(255, 250, 240, 0.8) inset,
@@ -55,12 +55,6 @@
 @media (min-width: 721px) and (orientation: portrait) {
   .hero {
     min-height: 0;
-  }
-}
-@media (min-width: 721px) {
-  .hero-card {
-    width: clamp(720px, calc((100svh - 300px) * 1.905 + 40px), 1240px);
-    max-width: 100%;
   }
 }
 .hero-card::before,
@@ -100,13 +94,13 @@
   min-width: 0;
 }
 .hero-lede {
-  max-width: 62ch;
-  margin: 12px 0 0;
+  max-width: var(--lede-w);
+  margin: 10px 0 0;
   font-family: var(--font-read), Georgia, serif;
-  font-size: clamp(15px, 1.15vw, 17px);
-  line-height: 1.45;
+  font-size: var(--lede-size);
+  line-height: 1.5;
   color: var(--ink);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .hero-cv {
   font-family: var(--font-mono), monospace;
@@ -139,7 +133,7 @@
 }
 .hero-h1-main {
   font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(30px, 3.5vw, 50px);
+  font-size: var(--head-size);
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -149,7 +143,7 @@
   position: relative;
   display: inline-block;
   font-family: var(--font-hand), cursive;
-  font-size: clamp(32px, 3.6vw, 52px);
+  font-size: calc(var(--head-size) * 1.04);
   line-height: 1;
   color: var(--thread);
   transform: rotate(-4deg) translateY(-3px);
@@ -220,7 +214,11 @@
 }
 .hero-stage {
   position: relative;
+  width: 100%;
   aspect-ratio: 16 / 8.4;
+  /* on a short screen the stage is lower, not the card narrower: the whole
+     card, controls and all, still fits the window */
+  max-height: max(360px, calc(100svh - 374px));
   background: var(--paper);
   isolation: isolate;
 }
@@ -556,8 +554,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: var(--round);
+  height: var(--round);
   padding: 0;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -572,7 +570,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 1.8px solid var(--ink);
+  border: 1.6px solid var(--ink);
   border-radius: 50%;
   filter: url(#rough-s);
   transition: background 0.2s ease;
@@ -685,7 +683,7 @@
     padding: 12px 12px 20px;
   }
   .hero-card {
-    padding: 12px 12px 10px;
+    padding-bottom: 10px;
     gap: 12px;
   }
   .hero-head {
@@ -697,20 +695,10 @@
   .hero-intro {
     flex: none;
   }
-  .hero-lede {
-    margin-top: 10px;
-    font-size: 15px;
-  }
   .hero-kicker {
     margin-bottom: 8px;
     font-size: 10px;
     letter-spacing: 0.16em;
-  }
-  .hero-h1-main {
-    font-size: clamp(30px, 9vw, 38px);
-  }
-  .hero-h1-hand {
-    font-size: clamp(32px, 9.6vw, 40px);
   }
   /* the readout sits under the heading, below a stitched seam; its height is
      reserved so a longer stage title never shifts the art */
@@ -720,7 +708,7 @@
     gap: 3px;
     min-height: 82px;
     padding-top: 12px;
-    border-top: 1.5px dashed rgba(140, 47, 67, 0.32);
+    border-top: 1.5px dashed var(--seam);
   }
   .hero-title {
     font-size: 23px;
@@ -729,10 +717,6 @@
     white-space: normal;
     font-size: 10px;
     letter-spacing: 0.14em;
-  }
-  .hbtn {
-    width: 44px;
-    height: 44px;
   }
   .hero-controls {
     gap: 10px;
@@ -780,6 +764,7 @@
   }
   .hero-stage {
     aspect-ratio: 3 / 4;
+    max-height: none;
   }
   .hero-thread {
     display: none;

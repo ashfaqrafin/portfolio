@@ -27,7 +27,7 @@ export default async function Home() {
         {/* the masthead: at the top of the hero, and at the top of the window all the way down */}
         <ChapterNav />
         <Hero about={about} />
-        <ChapterSeam id="blog" no="01" title="The archive" line="Every lane leaves a thread. Here’s where they all lead.">
+        <ChapterSeam id="blog" no="01" title="Thread board" line="Every lane leaves a thread. Here’s where they all lead.">
           <BlogSection />
         </ChapterSeam>
         <ChapterSeam id="education" no="02" title="Education" side="left" line="Twist three fibres together and the thread holds.">

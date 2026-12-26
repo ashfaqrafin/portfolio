@@ -188,9 +188,11 @@ void main() {
 }
 `;
 
-// him, as an illustration on the page: his own colours, toned a little towards
-// the paper, inked contours where the tone turns and round his outline, and a
-// few hatched strokes only in the folds (where he's darker than around him).
+// him, as an illustration on the page: printed in the site's one ink, as every
+// other drawing on it is (light to dark: paper, thread, ink; the poster under
+// the scene goes through the same ramp, #one-ink in site/RoughDefs.tsx), with
+// inked contours where the tone turns and round his outline, and a few hatched
+// strokes only in the folds (where he's darker than around him).
 // It holds still: the life is in the dust and the orbit around him, not on him.
 // The hatching is fixed to the picture, so it never swims or flickers.
 const PERSON_FRAG = /* glsl */ `
@@ -204,6 +206,10 @@ varying vec2 vUv;
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 float L(vec2 o) { return lum(texture2D(uMap, vUv + o * uTexel).rgb); }
 float A(vec2 o) { return texture2D(uMap, vUv + o * uTexel).a; }
+vec3 oneInk(float l) {
+  vec3 o = mix(uInk, uThread, smoothstep(-0.01, 0.25, l));
+  return mix(o, uPaper, smoothstep(0.26, 0.86, l));
+}
 void main() {
   vec4 t = texture2D(uMap, vUv);
   if (t.a < 0.02) discard;
@@ -221,9 +227,7 @@ void main() {
   vec2 p = vUv / uTexel;
   float u = abs(fract((p.x * 0.7 + p.y * 0.7) / 6.0) - 0.5);
   float hatch = (1.0 - smoothstep(0.08, 0.16, u)) * fold * step(0.25, fract(sin(floor((p.x * 0.7 + p.y * 0.7) / 6.0) * 12.9898) * 43758.5) + 0.2);
-  // his own colours, toned towards the paper so he sits on the page
-  vec3 col = mix(uPaper, t.rgb, 0.86);
-  col = mix(col, col * vec3(1.02, 0.97, 0.95), 0.5);
+  vec3 col = oneInk(l);
   vec3 pen = mix(uThread, uInk, 0.6);
   float ink = clamp(hatch * 0.32 + edge * 0.55 + rim * 0.85, 0.0, 1.0);
   gl_FragColor = vec4(mix(col, pen, ink), t.a * uFade);

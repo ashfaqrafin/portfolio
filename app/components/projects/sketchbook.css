@@ -4,7 +4,7 @@
 
 .pj {
   position: relative;
-  width: min(1240px, 100%);
+  width: min(var(--card-w), 100%);
   color: var(--ink);
   outline: none;
   /* room for the coil when a page turn scrolls the pad back into view */
@@ -142,7 +142,7 @@
 .pj-front {
   position: relative;
   height: 100%;
-  padding: 44px clamp(18px, 3.4vw, 46px) clamp(22px, 3vw, 36px);
+  padding: 44px var(--card-pad) var(--card-pad);
 }
 .pj-back {
   position: absolute;
@@ -198,7 +198,7 @@
   padding-left: 0;
 }
 .pj-cell + .pj-cell {
-  border-left: 1px solid rgba(74, 12, 24, 0.22);
+  border-left: 1px solid var(--hair);
 }
 .pj-cell-grow {
   flex: 1;
@@ -238,12 +238,7 @@
   position: relative;
   aspect-ratio: 1;
   padding: 9%;
-  background-color: rgba(255, 252, 246, 0.6);
-  background-image:
-    linear-gradient(rgba(140, 47, 67, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(140, 47, 67, 0.08) 1px, transparent 1px);
-  background-size: 20px 20px;
-  background-position: -1px -1px;
+  background: var(--graph);
   color: var(--ink);
 }
 .pj-frame::before {
@@ -251,7 +246,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  border: 1px solid rgba(74, 12, 24, 0.45);
+  border: 1.6px solid var(--ink);
+  filter: url(#tb-rough-s);
 }
 .pj-logo {
   display: block;
@@ -310,9 +306,9 @@
   margin: 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(36px, 4.4vw, 62px);
-  line-height: 0.98;
-  letter-spacing: -0.02em;
+  font-size: var(--head-size);
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 .pj-title .pj-w {
   display: inline-block;
@@ -341,13 +337,13 @@
   margin: 0 0 0.9em;
   padding: 0;
   list-style: none;
-  border-bottom: 1px solid rgba(74, 12, 24, 0.14);
+  border-bottom: 1px solid var(--hair);
 }
 .pj-notes li {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
   padding: 8px 0 9px;
-  border-top: 1px solid rgba(74, 12, 24, 0.14);
+  border-top: 1px solid var(--hair);
   line-height: 1.45;
 }
 .pj-no {
@@ -366,10 +362,10 @@
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px;
   padding: 9px 0;
-  border-top: 1px solid rgba(74, 12, 24, 0.14);
+  border-top: 1px solid var(--hair);
 }
 .pj-spec > div:last-child {
-  border-bottom: 1px solid rgba(74, 12, 24, 0.14);
+  border-bottom: 1px solid var(--hair);
 }
 .pj-spec dt {
   padding-top: 2px;
@@ -415,13 +411,13 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
+  min-height: var(--tag-h);
+  padding: 0 16px;
   border-radius: 999px;
   font-family: var(--font-mono), monospace;
-  font-size: 11.5px;
+  font-size: var(--tag-size);
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: var(--tag-space);
   text-transform: uppercase;
   color: var(--ink);
   text-decoration: none;
@@ -435,7 +431,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border: 1.8px solid var(--ink);
+  border: 1.6px solid var(--ink);
   border-radius: 999px;
   filter: url(#tb-rough-s);
 }
@@ -484,8 +480,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--round);
+  height: var(--round);
   padding: 0;
   border-radius: 50%;
 }
@@ -506,17 +502,19 @@
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: var(--tag-h);
+  padding: 0 15px;
   border-radius: 999px;
   font-family: var(--font-mono), monospace;
-  font-size: 11px;
-  letter-spacing: 0.14em;
+  font-size: var(--tag-size);
+  font-weight: 700;
+  letter-spacing: var(--tag-space);
   text-transform: uppercase;
-  line-height: 40px;
+  line-height: var(--tag-h);
 }
 .pj-tab-no {
-  font-weight: 700;
+  font-weight: 400;
+  opacity: 0.7;
 }
 .pj-btn:not(:disabled):hover,
 .pj-tab:hover,

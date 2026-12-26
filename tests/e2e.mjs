@@ -568,6 +568,32 @@ await check("world view", "with reduced motion it is eight posters with captions
   await c.close();
 });
 
+// ── the home page is one set: every section the same card, type and paper ──
+await check("home", "every section has the same card edges, heading size and drafting paper, on a laptop and a phone", async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const c = await browser.newContext({ viewport, reducedMotion: "reduce" });
+    const p = await c.newPage();
+    await p.goto(BASE + "/", { waitUntil: "load" });
+    const seen = await p.evaluate(() => {
+      const all = (sel, f) => [...document.querySelectorAll(sel)].map((el) => `${el.className}: ${f(el, getComputedStyle(el), el.getBoundingClientRect())}`);
+      return {
+        cards: all(".hero-card, .home .sheet, .pj-pad", (_, __, r) => `${Math.round(r.left)} to ${Math.round(r.right)}`),
+        headings: all(".hero-h1-main, .tb-title, .ed-h2, .pj-page[data-role='top'] .pj-title, .ct-h2, .look-title", (_, st) => st.fontSize),
+        paper: all(".tb-stage, .ed-stage, .pj-page[data-role='top'] .pj-frame", (_, st) => `${st.backgroundColor} ${st.backgroundSize}`),
+        // the hero's card, controls and all, fits a laptop's window
+        hero: document.querySelector(".hero-card").getBoundingClientRect().bottom <= innerHeight || innerWidth < 721,
+      };
+    });
+    await c.close();
+    for (const [what, found] of Object.entries(seen)) {
+      if (what === "hero") continue;
+      assert(found.length >= 3, `${what}: only ${found.length} found`);
+      assert(new Set(found.map((f) => f.split(": ")[1])).size === 1, `${viewport.width}px, ${what} differ: ${found.join(" · ")}`);
+    }
+    assert(seen.hero, "the hero's controls are below the fold");
+  }
+});
+
 // ── education: three subjects orbiting ─────────────────────────────────────
 await check("education", "each question opens its answer in a window; Escape closes it", async () => {
   const p = await ctx.newPage();
@@ -729,7 +755,7 @@ for (const [who, token] of [
   ["a forged isOwner token", tokens.forged],
 ]) {
   await check("access", `${who} is sent away from /studio and /studio/new`, async () => {
-    for (const p of ["/studio", "/studio/new", "/studio/drafting-a-block-pattern-from-scratch"]) {
+    for (const p of ["/studio", "/studio/new", "/studio/cv", "/studio/cv/file", "/studio/drafting-a-block-pattern-from-scratch"]) {
       const res = await get(p, token);
       const loc = res.headers.get("location") ?? "";
       assert(res.status >= 300 && res.status < 400 && /\/signin/.test(loc), `${p} → ${res.status} ${loc}`);
@@ -1276,6 +1302,107 @@ await check("owner", "once no article shows an image, the shelf deletes it", asy
     assert(res.status === 200 && (await get(`/media/${id}.webp`)).status === 404, `deleting image ${id} gave ${res.status}`);
   }
 });
+
+// ── the CV: I upload a PDF, visitors download it ───────────────────────────
+const CV_NAME = `e2e-cv-${RUN}.pdf`;
+const pdf = (line) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n% ${line} ${RUN}\ntrailer<</Root 1 0 R>>\n%%EOF\n`);
+const sendCv = (token, origin, buf, name = CV_NAME) => {
+  const fd = new FormData();
+  fd.append("file", new Blob([buf], { type: "application/pdf" }), name);
+  return fetch(BASE + "/studio/cv/file", { method: "POST", redirect: "manual", headers: { origin, ...(token ? { cookie: `${COOKIE}=${token}` } : {}) }, body: fd });
+};
+const cvBytes = async () => {
+  const res = await get("/cv/download");
+  return res.status === 200 ? Buffer.from(await res.arrayBuffer()) : null;
+};
+// a CV that's already up is put back at the end, under its own name
+const cvBefore = await cvBytes();
+let cvBeforeName = null;
+if (cvBefore) {
+  await op.goto(BASE + "/studio/cv", { waitUntil: "load" });
+  cvBeforeName = (await op.textContent('[data-testid="cv-now"] .st-file')) ?? "cv.pdf";
+  await get("/studio/cv/file", tokens.owner, { method: "DELETE" });
+}
+
+for (const [who, token, origin] of [
+  ["no cookie", null, BASE],
+  ["a stranger's session", tokens.stranger, BASE],
+  ["a forged isOwner session", tokens.forged, BASE],
+  ["the owner session, sent from another site", tokens.owner, "https://evil.example"],
+]) {
+  await check("cv", `an upload with ${who} puts nothing up`, async () => {
+    const res = await sendCv(token, origin, pdf("not mine"));
+    assert(res.status !== 201, "the upload was accepted");
+    assert((await cvBytes()) === null, `the CV was stored! (status ${res.status})`);
+  });
+}
+
+await check("cv", "with none uploaded, /cv offers its own print and the download is a 404", async () => {
+  const html = await (await get("/cv")).text();
+  assert(html.includes("Save as PDF") && !html.includes("/cv/download"), "a download is offered");
+  const res = await get("/cv/download");
+  assert(res.status === 404 && /no-store/.test(res.headers.get("cache-control") ?? ""), `download ${res.status}`);
+});
+
+await check("cv", "the studio puts a PDF up, and a visitor downloads exactly that file", async () => {
+  await op.goto(BASE + "/studio", { waitUntil: "load" });
+  assert(await op.$('.st-nav a[href="/studio/cv"]'), "the studio doesn't link to it");
+  await op.goto(BASE + "/studio/cv", { waitUntil: "load" });
+  await live(op, '[data-testid="cv-input"]');
+  const send = op.locator('button[type="submit"].st-primary');
+  // something else, named like a PDF: refused before it's sent
+  await op.setInputFiles('[data-testid="cv-input"]', { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("<html>not a pdf</html>") });
+  await op.waitForSelector('.st-alert:has-text("isn’t a PDF")', { timeout: 5000 });
+  assert(await send.isDisabled(), "it can be sent");
+  await op.setInputFiles('[data-testid="cv-input"]', { name: CV_NAME, mimeType: "application/pdf", buffer: pdf("first") });
+  await op.waitForSelector(".st-alert", { state: "detached", timeout: 5000 });
+  await send.click();
+  await op.waitForSelector('.st-toast:has-text("It’s up")', { timeout: 15_000 });
+  await op.waitForFunction((n) => document.querySelector('[data-testid="cv-now"] .st-file')?.textContent === n, CV_NAME, { timeout: 10_000 });
+
+  const p = await ctx.newPage();
+  watch(p, "visitor");
+  await p.goto(BASE + "/cv", { waitUntil: "load" });
+  const link = p.locator('[data-testid="cv-download"]');
+  assert(await link.isVisible(), "no download on the CV page");
+  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 10_000 }), link.click()]);
+  assert(/^[\w-]+-CV\.pdf$/.test(dl.suggestedFilename()), `file name ${dl.suggestedFilename()}`);
+  assert(readFileSync(await dl.path()).equals(pdf("first")), "not the file I uploaded");
+  await p.emulateMedia({ media: "print" });
+  assert(!(await p.locator(".cv-take").isVisible()), "the buttons print");
+  await p.close();
+  const h = (await get("/cv/download")).headers;
+  assert(h.get("content-type") === "application/pdf" && /^attachment; filename=/.test(h.get("content-disposition") ?? ""), "not a PDF attachment");
+});
+
+await check("cv", "the server checks the file itself: not a PDF, cut short, or too big is refused, and the one that's up stays", async () => {
+  for (const [buf, status] of [
+    [Buffer.from("<html><script>alert(1)</script></html>"), 415],
+    [Buffer.from("%PDF-1.7\nno end to it"), 415],
+    [Buffer.concat([pdf("big"), Buffer.alloc(4_100_000), Buffer.from("%%EOF")]), 413],
+  ]) {
+    const res = await sendCv(tokens.owner, BASE, buf);
+    assert(res.status === status && (await res.json()).error, `expected ${status}, got ${res.status}`);
+  }
+  assert((await cvBytes())?.equals(pdf("first")), "the CV changed");
+});
+
+await check("cv", "a new one replaces it; taken down, it's gone from the page at once", async () => {
+  assert((await sendCv(tokens.owner, BASE, pdf("second"))).status === 201, "not replaced");
+  assert((await cvBytes())?.equals(pdf("second")), "still the first one");
+  const cross = await get("/studio/cv/file", tokens.owner, { method: "DELETE", headers: { origin: "https://evil.example" } });
+  assert(cross.status === 403 && (await cvBytes()), `cross-site delete gave ${cross.status}`);
+  await op.goto(BASE + "/studio/cv", { waitUntil: "load" });
+  await live(op, '[data-testid="cv-now"] .st-danger');
+  await op.click('[data-testid="cv-now"] .st-danger');
+  await op.waitForSelector('[data-testid="cv-now"]:not([data-has])', { timeout: 15_000 });
+  assert((await cvBytes()) === null, "still downloads");
+  assert(!(await (await get("/cv")).text()).includes("/cv/download"), "the page still offers it");
+});
+if (cvBefore) {
+  const back = await sendCv(tokens.owner, BASE, cvBefore, cvBeforeName);
+  console.log(back.status === 201 ? `  · put ${cvBeforeName} back` : `  ! could not put ${cvBeforeName} back (${back.status})`);
+}
 
 await check("hygiene", "no JavaScript errors during the run", async () => {
   assert(jsErrors.length === 0, jsErrors.join("\n      "));
