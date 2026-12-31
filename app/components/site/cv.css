@@ -9,7 +9,7 @@
   padding: var(--sheet-pad);
 }
 
-/* the same title block as the sketchbook's pages (projects/sketchbook.css) */
+/* the same title block as a project's drafting sheet (projects/sheet.css) */
 .cv-block {
   display: flex;
   border-top: 1.5px solid var(--ink);

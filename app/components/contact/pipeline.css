@@ -1,622 +1,297 @@
-/* ── The pipeline scene ─────────────────────────────────────────────────────
-   Everything is placed in stage pixels (1200 × 420) and the stage is scaled by
-   --s. data-act on .pl runs the acts (see Pipeline.tsx); delays inside an act
-   count from the moment its act starts, because a selector that starts
-   matching starts its animation afresh. */
+/* ── The letter's journey (Pipeline.tsx) ────────────────────────────────────
+   The film is drawn on a canvas; what's here is its frame, the way under it and
+   the words over its last shot. data-act on .pl says how far it's got. */
 
 .pl {
-  --ink-red: var(--thread);
-  --ok: var(--ink);
   position: relative;
-  overflow: hidden;
-  aspect-ratio: 1200 / 420;
-}
-.pl[data-phone] {
-  aspect-ratio: auto;
-  height: clamp(240px, 74vw, 320px);
 }
 .pl-stage {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: 0 0;
-  transform: translateX(var(--cam-x, 0px)) scale(var(--s, 1));
-  transition: transform 0.9s cubic-bezier(0.5, 0, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1200 / 430;
+  min-height: 300px;
+  width: 100%;
 }
-/* ── the route ──────────────────────────────────────────────────────────── */
-.pl-route {
+.pl-gl {
   position: absolute;
   inset: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-.pl-ground {
-  stroke: rgba(140, 47, 67, 0.4);
-  stroke-width: 2.4;
-  stroke-dasharray: 9 7;
-}
-.pl-ground-done {
-  stroke: var(--thread);
-  stroke-width: 3.4;
-  stroke-linecap: round;
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.9s cubic-bezier(0.5, 0, 0.3, 1);
-}
-.pl[data-act="1"] .pl-ground-done {
-  stroke-dashoffset: 0.88;
-}
-.pl[data-act="2"] .pl-ground-done {
-  stroke-dashoffset: 0.6;
-}
-.pl[data-act="3"] .pl-ground-done {
-  stroke-dashoffset: 0.25;
-}
-.pl:is([data-act="4"], [data-act="5"]) .pl-ground-done {
-  stroke-dashoffset: 0;
-}
-.pl-trail {
-  fill: none;
-  stroke: var(--thread);
-  stroke-width: 2;
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 1;
-  opacity: 0.6;
-}
-.pl[data-act="3"] .pl-trail,
-.pl[data-act="4"] .pl-trail {
-  animation: pl-draw 1.6s ease-in-out 0.4s forwards;
-}
-
-/* ── actors ─────────────────────────────────────────────────────────────── */
-.pl-actor {
-  position: absolute;
-  bottom: 40px;
-  transform-origin: 50% 100%;
-}
-.pl-actor img {
-  display: block;
-  height: 100%;
-  width: auto;
-}
-.pl[data-state="run"] .pl-actor {
-  transition: opacity 0.4s ease;
-}
-/* off stage until their act; then they walk on */
-.pl-actor:not([data-in]) {
-  visibility: hidden;
-  opacity: 0;
-}
-.pl-actor[data-in] {
-  animation: pl-enter 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-}
-.pl-cap:not([data-in]) {
-  opacity: 0;
-}
-/* the one at work is in ink; the rest wait in pencil */
-.pl[data-state="run"] .pl-actor {
-  opacity: 0.4;
-}
-.pl[data-act="1"] .pl-tailor,
-.pl[data-act="2"] .pl-coder,
-.pl:is([data-act="3"], [data-act="4"]) .pl-dakpion,
-.pl:is([data-act="4"], [data-act="5"]) .pl-box {
-  opacity: 1;
-}
-.pl[data-act="1"] .pl-tailor img {
-  animation: pl-sway 0.5s ease-in-out infinite alternate;
-}
-.pl[data-act="2"] .pl-coder img {
-  animation: pl-type 0.14s steps(2, end) infinite;
-}
-
-/* ── act 1: the note flies onto the table and is stitched into a packet ── */
-.pl-note {
-  position: absolute;
-  max-width: 190px;
-  padding: 7px 11px 8px;
-  border: 1.5px solid var(--ink);
-  border-radius: 3px;
-  background: var(--note);
-  box-shadow: 3px 4px 0 -1px rgba(140, 47, 67, 0.2);
-  font-family: var(--font-hand), cursive;
-  font-size: 19px;
-  line-height: 1.05;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  opacity: 0;
-  rotate: -4deg;
-}
-.pl[data-act="1"] .pl-note {
-  animation:
-    pl-fly-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both,
-    pl-fade-out 0.25s ease 1.25s forwards;
-}
-.pl-stitch {
-  position: absolute;
-  overflow: visible;
-  opacity: 0;
-}
-.pl-stitch path {
-  fill: none;
-  stroke: var(--thread);
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 1;
-}
-.pl[data-act="1"] .pl-stitch {
-  animation:
-    pl-fade-in 0.1s ease 0.55s both,
-    pl-fade-out 0.3s ease 1.3s forwards;
-}
-.pl[data-act="1"] .pl-stitch path {
-  animation: pl-draw 0.6s ease-in-out 0.55s forwards;
-}
-
-/* ── act 2: blocks slam down; each command's beam breaks one ─────────────── */
-.pl-cmd {
-  position: absolute;
-  padding: 6px 12px 5px;
-  border-radius: 6px;
-  background: var(--term-bg);
-  color: var(--term-prompt);
-  font-family: var(--font-mono), monospace;
-  font-size: 16px;
-  white-space: nowrap;
-  box-shadow: 0 0 0 1.5px var(--ink);
-  opacity: 0;
-  scale: 0.7;
-  transform-origin: 0 50%;
-  transition:
-    opacity 0.2s ease,
-    scale 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.4);
-}
-.pl-cmd[data-on] {
-  opacity: 1;
-  scale: 1;
-}
-.pl-beam {
-  stroke: var(--ok);
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 1;
-  filter: drop-shadow(0 0 6px rgba(140, 47, 67, 0.6));
-  opacity: 0;
-}
-.pl[data-act="2"] .pl-beam[data-fired] {
-  animation:
-    pl-draw 0.2s ease-out forwards,
-    pl-beam 0.55s ease forwards;
-}
-.pl-block {
-  position: absolute;
-  opacity: 0;
-}
-.pl-block b {
-  display: block;
-  padding: 7px 12px 6px;
-  border: 2px solid var(--ink);
-  border-radius: 3px;
-  background: var(--ink-red);
-  color: var(--cream);
-  font-family: var(--font-mono), monospace;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  box-shadow:
-    inset 0 -4px 0 rgba(0, 0, 0, 0.25),
-    4px 5px 0 -1px rgba(74, 12, 24, 0.25);
-  rotate: var(--r);
-}
-.pl-block i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  margin: -6px;
-  background: var(--ink-red);
-  border: 1.5px solid var(--ink);
-  opacity: 0;
-}
-.pl:is([data-act="2"], [data-act="3"], [data-act="4"], [data-act="5"]) .pl-block {
-  opacity: 1;
-}
-.pl[data-act="2"] .pl-block:not([data-broken]) {
-  animation: pl-slam 0.38s cubic-bezier(0.5, 0, 0.6, 1.4) both;
-  animation-delay: calc(var(--k) * 90ms);
-}
-.pl-block[data-broken] b {
-  animation: pl-break 0.32s ease-in forwards;
-}
-.pl-block[data-broken] i {
-  animation: pl-shard 0.75s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
-}
-.pl-clear {
-  position: absolute;
-  padding: 6px 14px 5px;
-  border: 2px solid var(--ok);
-  border-radius: 999px;
-  background: var(--note);
-  color: var(--ink);
-  font-family: var(--font-mono), monospace;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  opacity: 0;
-}
-.pl[data-act="2"][data-hits="4"] .pl-clear {
-  animation: pl-pop 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.4) 0.35s both;
-}
-.pl[data-act="3"] .pl-clear {
-  animation: pl-fade-out 0.4s ease both;
-}
-
-/* ── act 3: into the satchel, and run ────────────────────────────────────── */
-.pl-dakpion {
-  transition:
-    translate 1.7s cubic-bezier(0.45, 0, 0.35, 1) 0.45s,
-    opacity 0.4s ease;
-}
-.pl:is([data-act="3"], [data-act="4"], [data-act="5"]) .pl-dakpion {
-  translate: 130px 0;
-}
-.pl[data-act="3"] .pl-dakpion img {
-  animation: pl-run 0.28s ease-in-out 0.45s infinite alternate;
-}
-.pl-carried {
-  position: absolute;
-  left: 18%;
-  top: 46%;
-  width: 34px;
-  height: 25px;
-  border: 2px solid var(--ink);
-  border-radius: 2px;
-  background:
-    linear-gradient(var(--thread), var(--thread)) 50% 0 / 2px 100% no-repeat,
-    var(--note);
-  box-shadow: 0 0 14px rgba(242, 196, 203, 0.9);
-  opacity: 0;
-}
-.pl[data-act="3"] .pl-carried {
-  animation: pl-fade-in 0.15s ease 0.45s forwards;
-}
-.pl-dust {
-  position: absolute;
-  bottom: 2px;
-  left: 30%;
-  width: 26px;
-  height: 14px;
-  border-radius: 50%;
-  background: rgba(140, 47, 67, 0.25);
-  opacity: 0;
-}
-.pl-dust:nth-of-type(2) {
-  left: 52%;
-}
-.pl-dust:nth-of-type(3) {
-  left: 12%;
-}
-.pl[data-act="3"] .pl-dust {
-  animation: pl-dust 0.6s ease-out 0.45s infinite;
-}
-.pl[data-act="3"] .pl-dust:nth-of-type(2) {
-  animation-delay: 0.65s;
-}
-.pl[data-act="3"] .pl-dust:nth-of-type(3) {
-  animation-delay: 0.85s;
-}
-
-/* ── the packet between hands ─────────────────────────────────────────────── */
-.pl-packet {
-  position: absolute;
-  left: 228px;
-  top: 216px;
-  width: 50px;
-  translate: -50% -50%;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    left 0.5s cubic-bezier(0.5, 0, 0.3, 1),
-    top 0.5s cubic-bezier(0.5, 0, 0.3, 1),
-    opacity 0.2s ease;
-}
-.pl-packet svg {
   display: block;
   width: 100%;
-  fill: var(--note);
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 8px rgba(242, 196, 203, 0.95));
-}
-.pl-packet-string {
-  stroke: var(--thread);
-  stroke-width: 1.6;
-  stroke-dasharray: 3 2;
-}
-/* sealed at the tailor's table */
-.pl[data-act="1"] .pl-packet {
-  opacity: 1;
-  animation: pl-pop 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.4) 1.3s both;
-}
-/* handed to the coder */
-.pl[data-act="2"] .pl-packet {
-  left: 470px;
-  top: 330px;
-  opacity: 1;
-}
-/* hopped into the satchel */
-.pl[data-act="3"] .pl-packet {
-  left: 764px;
-  top: 262px;
-  opacity: 0;
-  transition:
-    left 0.45s cubic-bezier(0.5, 0, 0.3, 1),
-    top 0.45s cubic-bezier(0.5, -0.8, 0.3, 1),
-    opacity 0.1s ease 0.42s;
-}
-/* out of the satchel, arcing into the slot */
-.pl[data-act="4"] .pl-packet {
-  left: 1133px;
-  top: 207px;
-  transition: none;
-  animation: pl-post 0.8s cubic-bezier(0.4, 0, 0.3, 1) forwards;
-}
-.pl[data-act="4"] .pl-box img {
-  animation: pl-gulp 0.45s ease 0.7s;
+  height: 100%;
 }
 
-/* ── the end ──────────────────────────────────────────────────────────────── */
-.pl-received,
-.pl-reply,
-.pl-returned {
+/* ── the way: a stop for each of them, sewn up to where it's got ─────────── */
+.pl-way {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* once the form has faded from under it */
+  animation: pl-way-in 0.6s ease 0.45s backwards;
+}
+@keyframes pl-way-in {
+  from {
+    opacity: 0;
+  }
+}
+.pl-way li {
+  position: relative;
+  overflow: hidden;
+  padding: 15px 8px 12px 2px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(74, 12, 24, 0.42);
+  transition: color 0.5s ease;
+}
+.pl-way li :first-child {
+  color: var(--thread);
+  opacity: 0.7;
+  transition: opacity 0.5s ease;
+}
+.pl-way li::before,
+.pl-way li::after {
+  content: "";
   position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--seam) 0 5px, transparent 5px 10px);
+}
+.pl-way li::after {
+  background: repeating-linear-gradient(90deg, var(--thread) 0 10px, transparent 10px 15px);
+  height: 3px;
+  /* pulled through from the left, as thread is: moved, never clipped or stretched */
+  translate: -101% 0;
+  transition: translate 1.9s cubic-bezier(0.3, 0.1, 0.3, 1);
+  will-change: translate;
+}
+.pl-way li:is([data-on], [data-done]) {
+  color: var(--ink);
+}
+.pl-way li:is([data-on], [data-done]) :first-child {
+  opacity: 1;
+}
+.pl-way li:is([data-on], [data-done])::after {
+  translate: 0 0;
+}
+.pl-way li[data-done] {
+  color: rgba(74, 12, 24, 0.66);
+}
+
+/* ── the last shot ──────────────────────────────────────────────────────── */
+.pl-end {
+  position: absolute;
+  left: 3.4%;
+  top: 9%;
+  pointer-events: none;
+}
+.pl-end p {
   margin: 0;
   white-space: nowrap;
   opacity: 0;
+  translate: 0 14px;
+  transition:
+    opacity 0.7s ease,
+    translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pl[data-act="5"] .pl-end p {
+  opacity: 1;
+  translate: 0 0;
+}
+.pl[data-act="5"] .pl-reply {
+  transition-delay: 0.16s;
 }
 .pl-received {
-  padding: 8px 16px 7px;
+  width: fit-content;
+  padding: 9px 16px 8px;
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-mono), monospace;
-  font-size: 18px;
+  font-size: clamp(11px, 1.3vw, 15px);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
 }
-.pl-reply {
+.pl-end .pl-reply {
+  /* a slip of paper, or it'd be lost in the leaves */
+  width: fit-content;
+  margin: 9px 0 0 10px;
+  rotate: -1.2deg;
+  padding: 3px 14px 5px 11px;
+  border: 1px solid rgba(74, 12, 24, 0.3);
+  background: var(--note);
+  box-shadow: 0 2px 5px rgba(74, 12, 24, 0.13);
   font-family: var(--font-hand), cursive;
-  font-size: 24px;
+  font-size: clamp(18px, 1.9vw, 24px);
+  line-height: 1.15;
   color: var(--thread);
 }
 .pl-reply strong {
   font-family: var(--font-mono), monospace;
-  font-size: 15px;
+  font-size: 0.6em;
   font-weight: 700;
   color: var(--ink);
 }
-.pl[data-act="5"] .pl-received {
-  animation: pl-pop 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.3) both;
+
+/* ── the sound's switch (post-sound.ts) ─────────────────────────────────── */
+.pl-sound {
+  /* at the end of the way, where nothing in the picture passes behind it */
+  position: absolute;
+  z-index: 2;
+  bottom: 5px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px 6px 9px;
+  border: 1.5px solid rgba(74, 12, 24, 0.55);
+  border-radius: 999px;
+  background: var(--note);
+  color: var(--ink);
+  font: 700 10.5px/1 var(--font-mono), monospace;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+  animation: pl-way-in 0.6s ease 0.45s backwards;
 }
-.pl[data-act="5"] .pl-reply {
-  animation: pl-pop 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.3) 0.2s both;
+.pl-sound:hover {
+  border-color: var(--ink);
+  background: #fff;
+}
+.pl-sound:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.pl-sound svg {
+  width: 19px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pl-spk {
+  fill: currentColor;
+}
+/* no room for its name beside the last stop's */
+@media (max-width: 1100px) {
+  .pl-sound {
+    justify-content: center;
+    width: 44px;
+    height: 30px;
+    padding: 0;
+  }
+  .pl-sound span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ── no film: the drawings, taking turns ────────────────────────────────── */
+.pl-strip {
+  position: absolute;
+  inset: 33% 2% 2%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: end;
+  justify-items: center;
+}
+.pl-strip img {
+  min-height: 0;
+  max-width: 94%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  object-position: 50% 100%;
+  opacity: 0.32;
+  transition: opacity 0.45s ease;
+}
+.pl-strip img[data-on] {
+  opacity: 1;
 }
 .pl-returned {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  margin: 0;
+  translate: -50% 0;
+  rotate: -8deg;
   padding: 10px 18px;
   border: 4px double var(--ink);
   border-radius: 6px;
-  color: var(--ink);
-  background: rgba(248, 243, 234, 0.92);
+  background: rgba(248, 243, 234, 0.94);
   font-family: var(--font-mono), monospace;
-  font-size: 22px;
+  font-size: clamp(13px, 1.7vw, 20px);
   font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  rotate: -8deg;
-}
-.pl[data-state="failed"] :is(.pl-dakpion img, .pl-dust, .pl-carried) {
-  animation: none;
-}
-.pl[data-state="failed"] .pl-returned {
-  animation: pl-stamp 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
-}
-
-/* who does what, under the route */
-.pl-cap {
-  position: absolute;
-  transition:
-    opacity 0.5s ease,
-    color 0.3s ease;
-  margin: 0;
-  translate: -50% 0;
-  font-family: var(--font-mono), monospace;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--ink);
 }
-.pl-cap span {
-  color: var(--thread);
-}
-.pl[data-state="run"] .pl-cap {
-  color: rgba(74, 12, 24, 0.4);
-}
-.pl[data-state="run"] .pl-cap[data-on] {
-  color: var(--ink);
-}
 
-/* ── keyframes ──────────────────────────────────────────────────────────── */
-@keyframes pl-draw {
-  to {
-    stroke-dashoffset: 0;
+@media (max-width: 760px) {
+  .pl-end {
+    top: 5%;
+  }
+  /* only the picture of a speaker, and big enough for a thumb */
+  .pl:has(+ .pl-sound) .pl-way {
+    padding-right: 48px;
+  }
+  .pl-sound {
+    bottom: 0;
+    width: 40px;
+    height: 40px;
+    border-color: transparent;
+    background: none;
+  }
+  .pl-end .pl-reply {
+    margin-top: 6px;
+  }
+  /* one stop's name at a time; the others are their numbers */
+  .pl-way {
+    display: flex;
+  }
+  .pl-way li {
+    flex: 1 1 24px;
+    min-width: 0;
+    padding-right: 0;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    color: transparent;
+    transition:
+      flex-grow 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+      color 0.4s ease;
+  }
+  .pl-way li[data-done] {
+    color: transparent;
+  }
+  .pl-way li[data-on] {
+    flex-grow: 9;
+    color: var(--ink);
   }
 }
-@keyframes pl-fade-in {
-  to {
-    opacity: 1;
-  }
-}
-@keyframes pl-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes pl-pop {
-  from {
-    opacity: 0;
-    scale: 0.4;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
-@keyframes pl-stamp {
-  from {
-    opacity: 0;
-    scale: 1.8;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
-@keyframes pl-fly-in {
-  from {
-    opacity: 0;
-    transform: translate(-360px, -60px) rotate(-14deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes pl-enter {
-  from {
-    opacity: 0;
-    transform: translateY(22px) scale(0.96);
-  }
-}
-@keyframes pl-sway {
-  from {
-    rotate: -1.2deg;
-  }
-  to {
-    rotate: 1.2deg;
-  }
-}
-@keyframes pl-type {
-  to {
-    translate: 0 -2px;
-  }
-}
-@keyframes pl-run {
-  from {
-    translate: 0 0;
-    rotate: -1deg;
-  }
-  to {
-    translate: 0 -7px;
-    rotate: 1.5deg;
-  }
-}
-@keyframes pl-dust {
-  from {
-    opacity: 0.8;
-    transform: translate(0, 0) scale(0.5);
-  }
-  to {
-    opacity: 0;
-    transform: translate(-46px, -10px) scale(1.6);
-  }
-}
-@keyframes pl-slam {
-  from {
-    opacity: 0;
-    transform: translateY(-140px) rotate(14deg);
-  }
-  70% {
-    opacity: 1;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes pl-beam {
-  0%,
-  45% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes pl-break {
-  30% {
-    scale: 1.15;
-    filter: brightness(1.6);
-  }
-  to {
-    scale: 0.2;
-    opacity: 0;
-  }
-}
-@keyframes pl-shard {
-  from {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0deg) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate(var(--dx), var(--dy)) rotate(var(--sr)) scale(0.6);
-  }
-}
-@keyframes pl-post {
-  0% {
-    transform: translate(-241px, 55px) scale(1);
-    opacity: 1;
-  }
-  55% {
-    transform: translate(-110px, -70px) scale(1);
-    opacity: 1;
-  }
-  85% {
-    transform: translate(0, -6px) scale(0.7);
-    opacity: 1;
-  }
-  to {
-    transform: translate(0, 10px) scale(0.3);
-    opacity: 0;
-  }
-}
-@keyframes pl-gulp {
-  30% {
-    scale: 1.05 0.96;
-  }
-  60% {
-    scale: 0.97 1.03;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .pl-way,
+  .pl-sound {
+    animation: none;
+  }
   .pl *,
-  .pl-stage {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0s !important;
+  .pl *::after {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }

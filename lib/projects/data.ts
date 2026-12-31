@@ -8,7 +8,7 @@ import { parseCaseFile } from "./cases.ts";
 import { parseProjectFile, type Project } from "./file.ts";
 import { classifyLogo, type Logo } from "./logo.ts";
 
-/* The sketchbook's pages: content/projects/<slug>.md, each with an optional
+/* The projects: content/projects/<slug>.md, each with an optional
    <slug>.svg logo beside it. Read once and cached; edit the files and redeploy
    (the dev server needs a restart to see hand edits, like the articles).
 
@@ -23,13 +23,17 @@ const DIR = path.join(process.cwd(), "content", "projects");
 export type ProjectArt = { src: string; w: number; h: number };
 /** a photograph of the real thing, with its size (so the page doesn't shift as it loads) */
 export type ProjectPhoto = Project["photos"][number] & { w: number; h: number };
+/** photographs of a live site's home page, as a wide screen and a tall one show it */
+export type HomePhotos = { wide: string; tall: string };
 export type ProjectData = Omit<Project, "photos"> & {
+  /** what its computer shows from across the room, once it has a live site and `npm run sites` has been to see it */
+  home: HomePhotos | null;
   logo: Logo | null;
   art: ProjectArt | null;
   photos: ProjectPhoto[];
   /** the case study (content/projects/cases/<slug>.md), when there is one and it isn't a draft */
   caseStudy: string | null;
-  /** its own page has more than the sketchbook does: a case study, or photographs */
+  /** its own page has more than its drafting sheet does: a case study, or photographs */
   more: boolean;
 };
 
@@ -48,6 +52,16 @@ async function caseStudyOf(slug: string): Promise<string | null> {
   }
   const c = parseCaseFile(slug, text);
   return c.draft ? null : c.body;
+}
+
+/** public/projects/<slug>/home.webp and home-tall.webp; the address changes whenever the picture does */
+async function homeOf(slug: string): Promise<HomePhotos | null> {
+  const at = async (name: string) => {
+    const bytes = await readFile(path.join(process.cwd(), "public", "projects", slug, name)).catch(() => null);
+    return bytes && `/projects/${slug}/${name}?v=${createHash("sha256").update(bytes).digest("hex").slice(0, 12)}`;
+  };
+  const [wide, tall] = await Promise.all([at("home.webp"), at("home-tall.webp")]);
+  return wide ? { wide, tall: tall ?? wide } : null;
 }
 
 async function measure(photo: Project["photos"][number]): Promise<ProjectPhoto> {
@@ -92,14 +106,14 @@ export async function getProjects(): Promise<ProjectData[]> {
           else console.warn(`[projects] ${slug}.svg: nothing in it can be drawn`);
         }
         const photos = await Promise.all(project.photos.map(measure));
-        const caseStudy = await caseStudyOf(slug);
-        return { ...project, logo, art, photos, caseStudy, more: !!caseStudy || photos.length > 0 };
+        const [caseStudy, home] = await Promise.all([caseStudyOf(slug), project.site ? homeOf(slug) : null]);
+        return { ...project, logo, art, home, photos, caseStudy, more: !!caseStudy || photos.length > 0 };
       }),
   );
   return projects.filter((p) => !p.draft).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 }
 
-/** one project, and its neighbours in the sketchbook */
+/** one project, and its neighbours in the house */
 export async function getProject(slug: string) {
   const all = await getProjects();
   const i = all.findIndex((p) => p.slug === slug);

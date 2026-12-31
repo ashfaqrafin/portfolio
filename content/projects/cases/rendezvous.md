@@ -2,8 +2,8 @@
 draft: true
 ---
 
-<!-- The drafting file behind Rendezvous's sketchbook page. What's written below
-     is only what the sketchbook page already says; the rest is yours to write.
+<!-- The drafting file behind Rendezvous's drafting sheet. What's written below
+     is only what the drafting sheet already says; the rest is yours to write.
      These comments never show. Delete "draft: true" to publish it.
      Images: public/projects/rendezvous/, then ![what it shows](/projects/rendezvous/name.png) -->
 

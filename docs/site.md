@@ -34,7 +34,7 @@ On the live site the file is kept in the database (the `cv_file` table, from mig
 
 ## Case studies: `content/projects/cases/<slug>.md`
 
-The drafting file behind a project's sketchbook page, shown on the project's own page (`/projects/<slug>`) under its sketchbook page.
+The drafting file behind a project's drafting sheet, shown on the project's own page (`/projects/<slug>`) under the sheet.
 
 ```md
 ---
@@ -54,8 +54,8 @@ draft: true          # delete this line (or set false) to publish
 - **It's Markdown**, rendered like the articles. Images go in `public/projects/<slug>/`, written as `![what it shows](/projects/<slug>/name.png)`.
 - **Writing prompts are HTML comments** (`<!-- … -->`) and never show.
 - **An unwritten section never shows.** A heading with nothing under it is left out, so a half-written case study can go up without empty headings.
-- **The drafts start from the sketchbook.** Each project has one, holding only what its sketchbook page already says, sorted under the headings. Your role, your reasons and what came of it are yours to add.
-- **A draft stays off the site.** Once a project's case study is published (or it has photographs), its sketchbook page offers **Open the drafting file →**.
+- **The drafts start from the drafting sheet.** Each project has one, holding only what its sheet already says, sorted under the headings. Your role, your reasons and what came of it are yours to add.
+- **A draft stays off the site.** Once a project's case study is published (or it has photographs), its sheet offers **Open the drafting file →**.
 
 ## Photographs of the real thing
 

@@ -1,4 +1,4 @@
-/* Reads a project's logo SVG into a short list of plain shapes the sketchbook can
+/* Reads a project's logo SVG into a short list of plain shapes the drafting sheet can
    draw stroke by stroke. Only geometry survives: no scripts, styles, links,
    images, text or foreign attributes, so a logo file can never inject anything.
 

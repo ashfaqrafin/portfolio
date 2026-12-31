@@ -4,8 +4,8 @@ import { getProject } from "@/lib/projects/data";
 import type { Logo } from "@/lib/projects/logo";
 import { C, Foot, OG_SIZE, OG_TYPE, ogFonts, Sheet } from "@/lib/og/card";
 
-/* A project's card: its sketchbook page, as a drafting sheet. The title
-   block across the top, the logo in its frame, the name and what it is.
+/* A project's card: its drafting sheet. The title block across the top, the
+   logo in its frame, the name and what it is.
    The logo is redrawn from the same checked geometry the page draws (never
    the raw file), in the site's ink. */
 

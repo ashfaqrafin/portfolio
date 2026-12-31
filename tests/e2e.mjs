@@ -577,9 +577,9 @@ await check("home", "every section has the same card edges, heading size and dra
     const seen = await p.evaluate(() => {
       const all = (sel, f) => [...document.querySelectorAll(sel)].map((el) => `${el.className}: ${f(el, getComputedStyle(el), el.getBoundingClientRect())}`);
       return {
-        cards: all(".hero-card, .home .sheet, .pj-pad", (_, __, r) => `${Math.round(r.left)} to ${Math.round(r.right)}`),
-        headings: all(".hero-h1-main, .tb-title, .ed-h2, .pj-page[data-role='top'] .pj-title, .ct-h2, .look-title", (_, st) => st.fontSize),
-        paper: all(".tb-stage, .ed-stage, .pj-page[data-role='top'] .pj-frame", (_, st) => `${st.backgroundColor} ${st.backgroundSize}`),
+        cards: all(".hero-card, .home .sheet", (_, __, r) => `${Math.round(r.left)} to ${Math.round(r.right)}`),
+        headings: all(".hero-h1-main, .tb-title, .ed-h2, .hs-h2, .ct-h2, .look-title", (_, st) => st.fontSize),
+        paper: all(".tb-stage, .ed-stage, .hs-stage", (_, st) => `${st.backgroundColor} ${st.backgroundSize}`),
         // the hero's card, controls and all, fits a laptop's window
         hero: document.querySelector(".hero-card").getBoundingClientRect().bottom <= innerHeight || innerWidth < 721,
       };
@@ -643,46 +643,125 @@ await check("education", "the balls orbit, and hold still with reduced motion", 
   await c.close();
 });
 
-// ── projects sketchbook ─────────────────────────────────────────────────────
+// ── projects: the house ──────────────────────────────────────────────────────
 const projectFiles = readdirSync(path.join(ROOT, "content/projects")).filter((f) => f.endsWith(".md"));
 const draftProjects = projectFiles.filter((f) => /^draft:\s*true\s*$/m.test(readFileSync(path.join(ROOT, "content/projects", f), "utf8")));
 
-await check("projects", "every page is in the home page HTML, drafts are not", async () => {
+/** the home page with the house standing (its own WebGL, so give a machine without a graphics card time) */
+const atHouse = async (c, url = "/#projects") => {
+  const p = await c.newPage();
+  watch(p, "projects");
+  await p.goto(BASE + url, { waitUntil: "load" });
+  // the address glides the page to the section: a scroll of ours on the way is added to it, and lands at the foot of the page
+  await p.waitForFunction(
+    () => {
+      const top = Math.round(document.querySelector("#projects").getBoundingClientRect().top);
+      const there = top === window.wasTop && Math.abs(top) < innerHeight / 2;
+      window.wasTop = top;
+      return there;
+    },
+    null,
+    { timeout: 40_000, polling: 250 },
+  );
+  await p.locator(".hs-stage").scrollIntoViewIfNeeded();
+  await p.waitForSelector(".hs-plate[data-ready]", { timeout: 40_000 });
+  return p;
+};
+const seated = (p) => p.waitForSelector("dialog.hs-in[data-seated]", { timeout: 40_000 });
+const outside = (p) => p.waitForFunction(() => !document.querySelector("dialog.hs-in").open, null, { timeout: 40_000 });
+
+await check("projects", "every project is on the board in the home page HTML, and links to its page; drafts are not", async () => {
   const html = await (await get("/")).text();
-  const pages = html.match(/class="pj-page"/g)?.length ?? 0;
-  assert(pages === projectFiles.length - draftProjects.length, `${pages} pages for ${projectFiles.length - draftProjects.length} projects`);
-  for (const f of draftProjects) assert(!html.includes(`project-${f.slice(0, -3)}`), `draft ${f} is public`);
+  for (const f of projectFiles) {
+    const slug = f.slice(0, -3);
+    const listed = new RegExp(`<a[^>]*id="project-${slug}"[^>]*href="/projects/${slug}"`).test(html);
+    assert(listed !== draftProjects.includes(f), draftProjects.includes(f) ? `draft ${slug} is public` : `${slug} isn't on the board`);
+  }
 });
 
-await check("projects", "links are plain web links that open safely in a new tab", async () => {
+await check("projects", "links on a project's sheet are plain web links that open safely in a new tab", async () => {
   const p = await ctx.newPage();
   watch(p, "projects");
-  await p.goto(BASE + "/", { waitUntil: "load" });
-  const links = await p.$$eval(".pj-link", (as) => as.map((a) => [a.getAttribute("href"), a.target, a.rel]));
-  const declared = projectFiles.some((f) => /^links:/m.test(readFileSync(path.join(ROOT, "content/projects", f), "utf8")));
-  assert(!declared || links.length > 0, "project links are missing from the page");
-  for (const [href, target, rel] of links) {
-    assert(/^https?:\/\//.test(href), `unsafe href ${href}`);
-    assert(target === "_blank" && /noopener/.test(rel) && /noreferrer/.test(rel), `${href} opens without noopener`);
+  for (const f of projectFiles.filter((x) => !draftProjects.includes(x))) {
+    const declared = /^(links|site):/m.test(readFileSync(path.join(ROOT, "content/projects", f), "utf8"));
+    await p.goto(`${BASE}/projects/${f.slice(0, -3)}`, { waitUntil: "load" });
+    const found = await p.$$eval(".pj-link", (as) => as.map((a) => [a.getAttribute("href"), a.target, a.rel]));
+    assert(!declared || found.length > 0, `${f}: its links are missing from the page`);
+    for (const [href, target, rel] of found) {
+      assert(/^https?:\/\//.test(href), `unsafe href ${href}`);
+      assert(target === "_blank" && /noopener/.test(rel) && /noreferrer/.test(rel), `${href} opens without noopener`);
+    }
   }
   await p.close();
 });
 
-await check("projects", "turning a page lands on the next one and draws it", async () => {
-  const p = await ctx.newPage();
-  watch(p, "projects");
-  await p.goto(BASE + "/#projects", { waitUntil: "load" });
-  await p.waitForSelector(".pj-page[data-role=top][data-draw=go]", { timeout: 15_000 });
-  await p.getByRole("button", { name: "Next page" }).click();
-  await p.waitForSelector(".pj-page[data-role=leaf]", { timeout: 2000 });
-  await p.waitForFunction(() => document.querySelector('.pj-tab[aria-current="page"] .pj-tab-no')?.textContent === "02", null, { timeout: 3000 });
-  const top = await p.$eval(".pj-page[data-role=top]", (e) => [e.id, e.dataset.draw]);
-  assert(top[1] === "go", `the new page is ${top[1]}, not drawing`);
-  const hidden = await p.$$eval(".pj-page:not([data-role=top])", (es) => es.every((e) => e.inert && e.getAttribute("aria-hidden") === "true"));
-  assert(hidden, "pages that aren't showing are still reachable");
-  await p.keyboard.press("ArrowLeft");
-  await p.waitForFunction(() => document.querySelector('.pj-tab[aria-current="page"] .pj-tab-no')?.textContent === "01", null, { timeout: 3000 });
+await check("projects", "going into a room sits you down at its screen; next door, and Back gets you out where you were", async () => {
+  const p = await atHouse(ctx);
+  const first = p.locator(".hs-bell").first();
+  const slug = (await first.getAttribute("id")).replace("project-", "");
+  await first.click();
+  await seated(p);
+  assert(new URL(p.url()).hash === `#project-${slug}`, `the address is ${p.url()}`);
+  // its home page is on the screen: the live one, or the one that keeps its place; and the notes are behind the other tab
+  await p.waitForSelector(".hs-win[data-up] .hm, .hs-site iframe", { timeout: 15_000 });
+  await p.locator(".hs-tabs button").nth(1).click();
+  await p.waitForSelector(".hs-doc:not([hidden]) .pj-page[data-draw=go]", { timeout: 5000 });
+  if (projectFiles.length - draftProjects.length > 1) {
+    await p.getByRole("button", { name: "The next room" }).click();
+    await p.waitForFunction(() => /^#project-/.test(location.hash) && document.querySelector("dialog.hs-in[data-seated] .hs-where span")?.textContent.startsWith("02"), null, { timeout: 40_000 });
+  }
+  const y = await p.evaluate(() => scrollY);
+  await p.goBack();
+  await outside(p);
+  assert(new URL(p.url()).hash === "#projects", `Back went to ${p.url()}`);
+  const after = await p.evaluate(() => [scrollY, document.documentElement.style.overflow]);
+  assert(Math.abs(after[0] - y) < 2, `the page moved ${after[0] - y}px while we were in`);
+  assert(after[1] === "", "the page still can't be scrolled");
   await p.close();
+});
+
+await check("projects", "Escape stands up, even on the way in, and the keyboard is back where it was", async () => {
+  const p = await atHouse(ctx);
+  const bell = p.locator(".hs-bell").first();
+  await bell.focus();
+  await p.keyboard.press("Enter");
+  // (open, not "visible": drawing in software, a frame can take seconds, and this waits for several)
+  await p.waitForFunction(() => document.querySelector("dialog.hs-in").open, null, { timeout: 40_000, polling: 100 });
+  await p.keyboard.press("Escape");
+  await outside(p);
+  assert(await bell.evaluate((e) => e === document.activeElement), "the focus was lost");
+  await p.close();
+});
+
+await check("projects", "with reduced motion you're simply there; with no WebGL or no JavaScript the board still leads to every project", async () => {
+  const c = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  const p = await atHouse(c);
+  await p.locator(".hs-bell").first().click();
+  await seated(p);
+  await c.close();
+  const c2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await c2.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...a) {
+      return /webgl/.test(kind) ? null : get.call(this, kind, ...a);
+    };
+  });
+  const c3 = await browser.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: false });
+  for (const [c, how] of [[c2, "without WebGL"], [c3, "without JavaScript"]]) {
+    const q = await c.newPage();
+    await q.goto(BASE + "/#projects", { waitUntil: "load" });
+    // let the page finish gliding to the section: with JavaScript off, a click that catches it moving is never tried again
+    const top = () => q.$eval(".hs-bell", (e) => e.getBoundingClientRect().top);
+    for (let last = NaN, n = 0; n < 60; n++) {
+      const now = await top();
+      if (now === last && now < 900) break;
+      last = now;
+      await new Promise((ok) => setTimeout(ok, 200));
+    }
+    await q.locator(".hs-bell").first().click();
+    await q.waitForURL(/\/projects\/[a-z0-9-]+$/, { timeout: 15_000 }).catch(() => assert(false, `${how} a bell goes nowhere`));
+    await c.close();
+  }
 });
 
 // ── the scissors' cutting trail ────────────────────────────────────────────
@@ -719,7 +798,7 @@ await check("cut trail", "the scissors cut as they move over the page", async ()
 });
 
 await check("cut trail", "never over reading or writing: notes, forms, the board, an article", async () => {
-  for (const [url, sel] of [["/#projects", ".pj-text"], ["/#projects", ".ct-form"], ["/#projects", ".tb"], [`/blog/${published?.[0]?.slug ?? "drafting-a-block-pattern-from-scratch"}`, ".art"]]) {
+  for (const [url, sel] of [["/#projects", ".hs-list"], ["/#projects", ".ct-form"], ["/#projects", ".tb"], [`/blog/${published?.[0]?.slug ?? "drafting-a-block-pattern-from-scratch"}`, ".art"]]) {
     const p = await ctx.newPage();
     await p.goto(BASE + url, { waitUntil: "load" });
     assert((await cutAcross(p, sel)) === 0, `cut over ${sel} on ${url}`);
@@ -828,12 +907,38 @@ await check("contact", "the form sends a message through the pipeline", async ()
   await p.locator(".ct-input").first().fill("e2e-ui@example.com");
   await p.waitForTimeout(2700); // a person takes longer than 2.5 s
   await p.locator(".ct-btn").click();
-  // the tailor starts weaving at once, and the coder takes over
-  await p.waitForSelector(".pl[data-act='1']", { timeout: 2000 });
-  await p.waitForSelector(".pl[data-act='2'] .pl-block[data-broken]", { timeout: 5000 });
-  await p.waitForFunction(() => /received/i.test(document.querySelector(".ct-status")?.textContent ?? ""), null, { timeout: 15_000 });
+  // the tailor starts sewing at once, and the coder takes over (hits: the errors he's torn up).
+  // without a graphics card to speak of it's the still drawings that take their turns
+  await p.waitForSelector(".pl[data-act='1']", { timeout: 4000 });
+  await p.waitForSelector(".pl[data-hits]:not([data-hits='0'])", { timeout: 12_000 });
+  await p.waitForFunction(() => /received/i.test(document.querySelector(".ct-status")?.textContent ?? ""), null, { timeout: 20_000 });
   assert(await p.locator(".pl[data-act='5'] .pl-received").isVisible(), "the scene didn't finish at the post box");
-  assert(await p.locator(".ct-thanks").isVisible(), "no thank-you after sending");
+  assert(await p.locator(".ct-thanks[data-on]").isVisible(), "no thank-you after sending");
+  await p.close();
+});
+
+await check("contact", "a refused letter comes back with every word, where it was written", async () => {
+  const p = await ctx.newPage();
+  watch(p, "contact");
+  const words = "A letter that will be refused the first time.";
+  await p.route("**/api/contact", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false, error: "The box is full." }) }));
+  await p.goto(BASE + "/#contact", { waitUntil: "load" });
+  await p.locator(".ct-textarea").fill(words);
+  await p.locator(".ct-input").first().fill("e2e-ui@example.com");
+  await p.locator(".ct-btn").click();
+  await p.waitForSelector(".pl", { timeout: 4000 });
+  // (a likeness of the form fades off the stage: that isn't it)
+  assert(!(await p.locator(".ct-body:not(.ct-ghost)").count()), "the form is still there while the letter's away");
+  // the film can be hushed, and that's remembered (the still drawings, without a graphics card, make no sound)
+  const sound = p.locator(".pl-sound");
+  if (await sound.count()) {
+    assert((await sound.getAttribute("aria-pressed")) === "true", "the sound isn't on to begin with");
+    await sound.click();
+    assert((await sound.getAttribute("aria-pressed")) === "false" && (await p.evaluate(() => localStorage.getItem("contact-sound"))) === "off", "the sound can't be turned off");
+  } else assert(await p.locator(".pl[data-strip]").count(), "the film has no switch for its sound");
+  await p.waitForSelector(".ct-body:not(.ct-ghost) .ct-textarea", { timeout: 25_000 });
+  assert((await p.inputValue(".ct-textarea")) === words, "the words were lost");
+  assert(/box is full/i.test((await p.locator(".ct").textContent()) ?? ""), "it doesn't say why");
   await p.close();
 });
 

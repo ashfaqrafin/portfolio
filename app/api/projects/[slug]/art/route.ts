@@ -5,7 +5,7 @@ import { isValidSlug } from "@/lib/blog/schema";
 import { artVersion } from "@/lib/projects/data";
 import { classifyLogo, serializeSvg } from "@/lib/projects/logo";
 
-/* A project's illustration as a small WebP, for the sketchbook to shade in.
+/* A project's illustration as a small WebP, for the drafting sheet to shade in.
    The raw file is never rendered: it is parsed down to its safe shapes and
    rebuilt (serializeSvg) first, so nothing in it can reach the renderer or
    load another file. The URL carries a hash of the file (?v=), so the image

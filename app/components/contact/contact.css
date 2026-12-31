@@ -1,7 +1,7 @@
-/* ── Contact: the transmission pipeline ─────────────────────────────────────
-   The heading, the form, the parcel label and the direct links. The scene
-   above the form has its own file, pipeline.css. data-phase on .ct:
-   idle · sending · sent · returned. */
+/* ── Contact: a letter on its way ───────────────────────────────────────────
+   The heading, the form, the parcel label, the stage and the direct links. What
+   plays on the stage has its own file, pipeline.css. data-phase on .ct:
+   idle · sealing · sending · sent · returned. */
 
 .ct {
   color: var(--ink);
@@ -70,20 +70,37 @@
 }
 
 /* ── the scene (pipeline.css) ───────────────────────────────────────────── */
-/* the stage only exists while a message travels: it opens where the form was,
-   unrolling downward like a sheet being let down */
+/* the stage is only there while a letter travels. It opens where the form was,
+   from the form's height to its own (Contact.tsx), with the form fading off it */
 .ct-stage {
-  margin-top: clamp(20px, 3vw, 32px);
-  animation: ct-unroll 0.6s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+  position: relative;
+  margin-top: clamp(26px, 3.4vw, 40px);
+  overflow: clip;
+  overflow-clip-margin: 4px;
 }
-@keyframes ct-unroll {
+/* (named twice, to win over .ct-body's own margin and fold-in below) */
+.ct-body.ct-ghost {
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0;
+  animation: none;
+  pointer-events: none;
+  will-change: opacity;
+}
+/* the letter's already lying where its words were */
+.ct-ghost .ct-sew-box {
+  visibility: hidden;
+}
+/* a letter that came back unfolded here: only what's round it comes in */
+.ct-body[data-back] {
+  animation: none;
+}
+.ct-body[data-back] :is(.ct-label, .ct-btn, .ct-label-k, .ct-count, .ct-err, fieldset) {
+  animation: ct-fade 0.5s ease both;
+}
+@keyframes ct-fade {
   from {
     opacity: 0;
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 -2% 0);
   }
 }
 /* the form comes back the same way after a refused packet or "write another" */
@@ -97,6 +114,7 @@
   }
 }
 .ct-scene {
+  position: relative;
   border-top: 1px solid var(--hair);
   border-bottom: 1px solid var(--hair);
   background: var(--graph);
@@ -655,7 +673,17 @@
   justify-content: space-between;
   gap: 14px 28px;
   padding: 20px 2px 0;
-  animation: ct-fold-in 0.5s cubic-bezier(0.3, 0.6, 0.2, 1) 0.3s backwards;
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 -12px;
+}
+.ct-thanks[data-on] {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.7s ease 0.4s,
+    translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s;
 }
 .ct-thanks-h {
   margin: 0;
@@ -760,7 +788,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ct-stage,
   .ct-body,
-  .ct-thanks {
+  .ct-thanks[data-on] {
+    transition: none;
+  }
+  .ct-body[data-back] * {
     animation: none;
   }
   .ct-postmark {

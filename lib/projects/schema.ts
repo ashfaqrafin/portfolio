@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { slugSchema } from "../blog/schema.ts";
+import { ROOMS } from "./rooms.ts";
 import { STATUSES } from "./status.ts";
 
 /* One strict schema for every project file in content/projects/. */
@@ -36,6 +37,10 @@ export const projectSchema = z.strictObject({
     .max(10, "at most 10 materials")
     .refine((s) => new Set(s).size === s.length, "duplicate material")
     .default([]),
+  /** the live site: it runs on the screen in the project's room. https only: a secure page can't show anything else */
+  site: z.url({ protocol: /^https$/, hostname: z.regexes.domain }).optional(),
+  /** how its room is furnished; leave it out to have one picked */
+  room: z.enum(ROOMS).optional(),
   links: z.array(projectLinkSchema).max(4, "at most 4 links").default([]),
   /** photographs of the real thing (a garment, a pattern, a toile): public/projects/<slug>/…, shown on the project's page */
   photos: z.array(projectPhotoSchema).max(12, "at most 12 photos").default([]),

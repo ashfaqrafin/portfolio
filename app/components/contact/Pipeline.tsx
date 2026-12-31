@@ -1,182 +1,165 @@
 "use client";
 
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Post } from "./post";
+import type { PostSound } from "./post-sound";
 
-/* The contact pipeline as one staged scene, 1200 × 420 "stage pixels". Who does
-   what, act by act (driven by Contact.tsx through `act` and `hits`):
+/* The letter's journey, as the page sees it. The film (post.ts) is drawn on its
+   canvas here, and tells us how far it's got; under it is the way, with a stop
+   for everyone who handles the letter. With reduced motion, or no WebGL, the
+   four drawings stand in a row instead and take their turns.
 
-     1 weave   your words fly onto the tailor's table as a note; he stitches a
-               loop round it and it becomes a sealed packet
-     2 clear   error blocks slam onto the route; the coder types a command per
-               block and each one fires a beam that shatters it: path clear
-     3 sprint  the packet hops into the dakpion's satchel and he runs for the
-               post box (still running while the server answers)
-     4 drop    the packet arcs into the slot, the box shudders
-     5 done    transmission received; the reply tag shows how I'll answer
+     1 the tailor sews it shut   2 the coder clears the road
+     3 the postman runs with it  4 it's posted   5 done            */
 
-   It is only mounted once a message is on its way (Contact.tsx), and the cast
-   is off stage until needed: each character walks on as their act begins and
-   steps back into pencil when it ends, so by the end the whole route reads as
-   one strip. Desktop sees the whole stage; on a phone the stage is a camera
-   that zooms in and follows the act. */
-
-export const STAGE_W = 1200;
-export const STAGE_H = 420;
-const GROUND = 380;
-
-const BLOCKS = [
-  { t: "CORS_ERROR", x: 480, y: 198, r: -4 },
-  { t: "KERNEL_PANIC", x: 528, y: 244, r: 3 },
-  { t: "404_BLOCKAGE", x: 474, y: 290, r: -2 },
-  { t: "TRANSMISSION_ERROR", x: 500, y: 336, r: 2 },
+const STOPS = [
+  { t: "Packet weaving", src: "tailor", w: 366, h: 510 },
+  { t: "Path clearing", src: "coder", w: 528, h: 510 },
+  { t: "Delivery sprint", src: "dakpion", w: 506, h: 511 },
+  { t: "Dakpion drop", src: "postbox", w: 191, h: 507 },
 ];
-const CMDS = ["$ git push origin main", "curl -I → 200 OK", "rm -rf bugs/", "deploy --prod ✓"];
-const CMD_X = 420;
-const CMD_Y = (i: number) => 52 + i * 42;
-// the act each caption (and its character) walks on in; the post box comes on
-// with the dakpion, so he has somewhere to run
-const CAP_IN = [1, 2, 3, 3];
-// where each act happens, for the phone camera
-const FOCUS = [600, 150, 500, 900, 1020, 1000];
-// pseudo-random but fixed shard directions, so the server and client agree
-const SHARDS = Array.from({ length: 7 }, (_, k) => {
-  const a = (k / 7) * Math.PI * 2 + 0.4;
-  return { dx: Math.round(Math.cos(a) * (40 + ((k * 37) % 30))), dy: Math.round(Math.sin(a) * (30 + ((k * 23) % 26)) - 20), r: (k * 67) % 180 };
-});
 
 type Props = {
-  act: number;
-  hits: number;
-  snippet: string;
+  /** the film, if there is one */
+  film: Post | null;
+  sound: PostSound | null;
+  words: string;
+  /** where they were typed, in the window */
+  from: DOMRect;
   replyTo: string;
-  failed: boolean;
+  /** what the server said, once it has */
+  answer: boolean | null;
   /** when the server took it (ISO), for the "received" banner */
   receivedAt: string;
+  onAct: (act: number) => void;
+  onRefused: () => void;
+  onEnd: (ok: boolean) => void;
 };
 
-export default function Pipeline({ act, hits, snippet, replyTo, failed, receivedAt }: Props) {
-  const boxRef = useRef<HTMLDivElement>(null);
-
-  // fit the stage to the box; on a phone, zoom in and follow the act
+export default function Pipeline({ film, sound, words, from, replyTo, answer, receivedAt, onAct, onRefused, onEnd }: Props) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [act, setAct] = useState(1);
+  const [hits, setHits] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [strip, setStrip] = useState(!film);
+  const [heard, setHeard] = useState(() => !!sound?.on);
+  // the film's told once, when it starts, whom to tell; it always gets the latest of us
+  const on = useRef({ onAct, onRefused, onEnd });
   useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    const place = () => {
-      const cw = box.clientWidth;
-      const ch = box.clientHeight;
-      const phone = cw < 640;
-      const s = phone ? ch / STAGE_H : cw / STAGE_W;
-      const span = Math.max(0, STAGE_W * s - cw);
-      const x = phone ? Math.min(span, Math.max(0, FOCUS[act] * s - cw / 2)) : 0;
-      box.style.setProperty("--s", String(s));
-      box.style.setProperty("--cam-x", `${-x}px`);
-      box.style.setProperty("--pan", `${-span}px`);
-      box.toggleAttribute("data-phone", phone);
-    };
-    place();
-    const ro = new ResizeObserver(place);
-    ro.observe(box);
-    return () => ro.disconnect();
-  }, [act]);
+    on.current = { onAct, onRefused, onEnd };
+  });
 
-  const state = failed ? "failed" : act === 0 ? "idle" : "run";
+  // before the page is painted: the form's gone, and the letter lies where the words were
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (!film || !el) return;
+    el.prepend(film.canvas);
+    const at = el.getBoundingClientRect();
+    film.play({
+      words,
+      from: { x: from.left - at.left, y: from.top - at.top, w: from.width, h: from.height },
+      onAct: setAct,
+      onHits: setHits,
+      onRefused: () => {
+        setFailed(true);
+        on.current.onRefused();
+      },
+      onEnd: (ok) => {
+        sound?.rest();
+        on.current.onEnd(ok);
+      },
+      onLost: () => {
+        sound?.rest();
+        setStrip(true);
+      },
+      onSound: (cue, how, pan) => sound?.cue(cue, how, pan),
+      onOutside: (how) => sound?.outside(how),
+    });
+    return () => film.canvas.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it was when it was sent
+  }, [film, sound]);
+
+  useEffect(() => {
+    if (answer !== null) film?.answer(answer);
+  }, [film, answer]);
+
+  useEffect(() => on.current.onAct(act), [act]);
+
+  // the row of drawings: a turn each, the postman's until the server has answered
+  useEffect(() => {
+    if (!strip) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const turn = still ? 150 : 900;
+    if (act < 3) {
+      const id = setTimeout(() => {
+        setAct(act + 1);
+        if (act === 2) setHits(4);
+      }, turn);
+      return () => clearTimeout(id);
+    }
+    if (act === 3 && answer === null) return;
+    const id = setTimeout(
+      () => {
+        if (answer === false && !failed) {
+          setFailed(true);
+          on.current.onRefused();
+        } else if (answer === false) on.current.onEnd(false);
+        else if (act === 3) setAct(4);
+        else if (act === 4) {
+          setAct(5);
+          on.current.onEnd(true);
+        }
+      },
+      failed ? 1600 : turn,
+    );
+    return () => clearTimeout(id);
+  }, [strip, act, answer, failed]);
+
   return (
-    <div className="pl" ref={boxRef} data-act={act} data-hits={hits} data-state={state} aria-hidden="true">
-      <div className="pl-stage" style={{ width: STAGE_W, height: STAGE_H }}>
-        {/* the route */}
-        <svg className="pl-route" width={STAGE_W} height={STAGE_H} focusable="false">
-          <line className="pl-ground" x1="40" y1={GROUND + 2} x2={STAGE_W - 40} y2={GROUND + 2} />
-          <line className="pl-ground-done" x1="40" y1={GROUND + 2} x2={STAGE_W - 40} y2={GROUND + 2} pathLength={1} />
-          {/* the dakpion's trail */}
-          <path className="pl-trail" d={`M 780 ${GROUND - 4} C 860 ${GROUND - 24} 940 ${GROUND - 2} 1040 ${GROUND - 10}`} pathLength={1} />
-          {BLOCKS.map((b, i) => {
-            const y = CMD_Y(i) + 16;
-            const x0 = CMD_X + CMDS[i].length * 10.2 + 30;
-            return <line key={i} className="pl-beam" data-fired={i < hits || undefined} x1={x0} y1={y} x2={b.x + 60} y2={b.y + 15} pathLength={1} />;
-          })}
-        </svg>
-
-        {/* act 1: the tailor */}
-        <div className="pl-actor pl-tailor" data-in={act >= 1 || undefined} style={{ left: 30, height: 250 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/contact/tailor.webp" width={366} height={510} alt="" decoding="async" loading="lazy" />
+    <>
+      <div className="pl" data-act={act} data-hits={hits} data-state={failed ? "failed" : "run"} data-strip={strip || undefined} aria-hidden="true">
+        <div className="pl-stage" ref={stage}>
+          {strip && (
+            <div className="pl-strip">
+              {STOPS.map((s, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={s.src} src={`/contact/${s.src}.webp`} width={s.w} height={s.h} alt="" decoding="async" data-on={act === i + 1 || (i === 3 && act === 5) || undefined} />
+              ))}
+              {failed && <p className="pl-returned">Returned to sender</p>}
+            </div>
+          )}
+          <div className="pl-end">
+            <p className="pl-received">Transmission received{receivedAt && <> &bull; {receivedAt.slice(0, 4)}</>}</p>
+            <p className="pl-reply">
+              &#8617; I&rsquo;ll reply to <strong>{replyTo || "you"}</strong>
+            </p>
+          </div>
         </div>
-        <div className="pl-note" style={{ left: 150, top: 196 }}>
-          <span>{snippet || "your inquiry"}</span>
-        </div>
-        <svg className="pl-stitch" style={{ left: 138, top: 186 }} width="200" height="64" viewBox="0 0 200 64" focusable="false">
-          <path d="M14 32 C 14 6, 186 6, 186 32 C 186 58, 14 58, 14 32" pathLength={1} />
-        </svg>
-
-        {/* act 2: the coder, his commands, and the blocks they break */}
-        <div className="pl-actor pl-coder" data-in={act >= 2 || undefined} style={{ left: 232, height: 232 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/contact/coder.webp" width={528} height={510} alt="" decoding="async" loading="lazy" />
-        </div>
-        {CMDS.map((c, i) => (
-          <span key={c} className="pl-cmd" data-on={(act === 2 && i < hits) || undefined} style={{ left: CMD_X, top: CMD_Y(i) }}>
-            {c}
-          </span>
-        ))}
-        {BLOCKS.map((b, i) => (
-          <span key={b.t} className="pl-block" data-broken={i < hits || undefined} style={{ left: b.x, top: b.y, "--r": `${b.r}deg`, "--k": i } as CSSProperties}>
-            <b>{b.t}</b>
-            {SHARDS.map((s, k) => (
-              <i key={k} style={{ "--dx": `${s.dx}px`, "--dy": `${s.dy}px`, "--sr": `${s.r}deg` } as CSSProperties} />
-            ))}
-          </span>
-        ))}
-        <span className="pl-clear" style={{ left: 500, top: 150 }}>
-          Path clear &#10003;
-        </span>
-
-        {/* act 3: the dakpion, with the packet in his satchel */}
-        <div className="pl-actor pl-dakpion" data-in={act >= 3 || undefined} style={{ left: 720, height: 236 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/contact/dakpion.webp" width={506} height={511} alt="" decoding="async" loading="lazy" />
-          <span className="pl-carried" />
-          <span className="pl-dust" />
-          <span className="pl-dust" />
-          <span className="pl-dust" />
-        </div>
-
-        {/* act 4: the post box */}
-        <div className="pl-actor pl-box" data-in={act >= 3 || undefined} style={{ left: 1086, height: 250 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/contact/postbox.webp" width={191} height={507} alt="" decoding="async" loading="lazy" />
-        </div>
-
-        {/* the packet itself, wherever it is between hands */}
-        <span className="pl-packet">
-          <svg viewBox="0 0 40 30" focusable="false">
-            <rect x="3" y="7" width="34" height="20" rx="2" />
-            <path d="M3 9L20 19L37 9" />
-            <path className="pl-packet-string" d="M20 7V27M3 17H37" />
-          </svg>
-        </span>
-
-        <p className="pl-received" style={{ right: 30, top: 40 }}>
-          Transmission received{receivedAt && <> &bull; {receivedAt.slice(0, 4)}</>}
-        </p>
-        <p className="pl-reply" style={{ right: 30, top: 92 }}>
-          &#8617; I&rsquo;ll reply to <strong>{replyTo || "you"}</strong>
-        </p>
-        <p className="pl-returned" style={{ left: 600, top: 150 }}>
-          Returned to sender
-        </p>
-
-        {/* who does what */}
-        {[
-          { x: 120, n: "01", t: "Packet weaving" },
-          { x: 350, n: "02", t: "Path clearing" },
-          { x: 810, n: "03", t: "Delivery sprint" },
-          { x: 1095, n: "04", t: "Dakpion drop" },
-        ].map((c, i) => (
-          <p key={c.n} className="pl-cap" data-in={act >= CAP_IN[i] || undefined} data-on={act === i + 1 || (i === 3 && act === 5) || undefined} style={{ left: c.x, top: GROUND + 10 }}>
-            <span>{c.n}</span> {c.t}
-          </p>
-        ))}
+        <ol className="pl-way">
+          {STOPS.map((s, i) => (
+            <li key={s.src} data-on={act === i + 1 || (i === 3 && act === 5) || undefined} data-done={act > i + 1 || undefined}>
+              <span>0{i + 1}</span> {s.t}
+            </li>
+          ))}
+        </ol>
       </div>
-    </div>
+      {sound && !strip && (
+        <button
+          type="button"
+          className="pl-sound"
+          aria-pressed={heard}
+          onClick={() => {
+            sound.set(!heard);
+            setHeard(!heard);
+          }}
+        >
+          <svg viewBox="0 0 26 20" aria-hidden="true" focusable="false">
+            <path className="pl-spk" d="M2.5 7.2h4.2L12 2.8v14.4l-5.3-4.4H2.5z" />
+            <path d={heard ? "M15.5 6.6c1.5 1.9 1.5 4.9 0 6.8M18.8 4c2.8 3.4 2.8 8.6 0 12" : "M16 7l6 6M22 7l-6 6"} />
+          </svg>
+          <span>{heard ? "Sound on" : "Sound off"}</span>
+        </button>
+      )}
+    </>
   );
 }
