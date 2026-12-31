@@ -2,7 +2,7 @@ import { parse } from "yaml";
 import { z } from "zod";
 
 /* A project's case study: content/projects/cases/<slug>.md, the drafting file
-   behind the sketchbook page. Markdown (the articles' renderer), with a little
+   behind the drafting sheet. Markdown (the articles' renderer), with a little
    frontmatter. A draft stays off the site; so does a project with none. No
    path handling here: see data.ts. */
 

@@ -1,0 +1,720 @@
+/* ── Projects: a house with a room for each (House.tsx, engine.ts) ─────────
+   The plate it stands on, the board by the door saying who's in, the tag that
+   follows the scissors, and the window you're in once you've sat down. */
+
+.hs {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.4vw, 18px);
+}
+.hs-head {
+  display: grid;
+  gap: 10px;
+}
+.hs-h2 {
+  margin: 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: var(--head-size);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.hs-h2-hand {
+  font-style: italic;
+  font-size: 0.72em;
+  color: var(--thread);
+}
+.hs-lede {
+  max-width: var(--lede-w);
+  margin: 0;
+  font-family: var(--font-read), Georgia, serif;
+  font-size: var(--lede-size);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+/* ── the plate ─────────────────────────────────────────────────────────── */
+.hs-plate {
+  position: relative;
+}
+/* the same graph paper and pencil shading the engine draws behind the house, so
+   nothing changes when it arrives */
+.hs-stage {
+  position: relative;
+  height: clamp(560px, 84vh, 800px);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--graph);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hs-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  background: url("/hero/shade.webp") 0 0 / 100% 100% no-repeat;
+  opacity: 0.85;
+}
+.hs-stage::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  z-index: 3;
+  pointer-events: none;
+  border: 1.6px solid var(--ink);
+  filter: url(#tb-rough-s);
+}
+.hs-gl {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hs-stage[data-over] .hs-gl {
+  cursor: var(--cursor-pointer, pointer);
+}
+.hs-hint {
+  position: absolute;
+  z-index: 2;
+  left: 34px;
+  bottom: 22px;
+  margin: 0;
+  font-family: var(--font-hand), cursive;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--thread);
+  rotate: -3deg;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.hs-plate[data-ready] .hs-hint {
+  opacity: 1;
+  transition-delay: 2.6s;
+}
+
+/* ── who's in: the board by the door ───────────────────────────────────── */
+.hs-list {
+  position: absolute;
+  z-index: 4;
+  left: clamp(16px, 2vw, 26px);
+  top: clamp(16px, 2vw, 26px);
+  width: clamp(236px, 23vw, 286px);
+  max-height: calc(100% - 52px);
+  padding: 13px 0 8px;
+  overflow-y: auto;
+  background: var(--note);
+  box-shadow:
+    4px 5px 0 -1px rgba(140, 47, 67, 0.14),
+    0 14px 24px -16px rgba(74, 12, 24, 0.5);
+  outline: 1.5px solid var(--ink);
+  outline-offset: -1.5px;
+  border-radius: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--thread) transparent;
+  transition:
+    opacity 0.2s ease,
+    translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* out of the way before the camera sets off, and back once it's home */
+.hs-plate[data-away] :is(.hs-list, .hs-hint) {
+  opacity: 0;
+  pointer-events: none;
+  transition-delay: 0s;
+}
+.hs-plate[data-away] .hs-list {
+  translate: -14px 0;
+}
+.hs-list-k {
+  margin: 0;
+  padding: 0 16px 9px;
+  font-family: var(--font-hand), cursive;
+  font-size: 25px;
+  line-height: 1;
+  color: var(--thread);
+}
+.hs-list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hs-bell {
+  display: grid;
+  grid-template-columns: 20px 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  padding: 9px 14px 10px 16px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background 0.2s ease;
+  cursor: var(--cursor-pointer, pointer);
+  /* a link straight to a room lands on the house, not on its bell */
+  scroll-margin-top: 220px;
+}
+.hs-bell:focus-visible {
+  outline-offset: -4px;
+}
+.hs-bell[data-lit] {
+  background: rgba(242, 196, 203, 0.38);
+}
+/* the bell push */
+.hs-bell-b {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1.4px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ink) 0 3px, transparent 3.6px);
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.hs-bell[data-lit] .hs-bell-b {
+  background: radial-gradient(circle, var(--thread) 0 5px, transparent 5.6px);
+  box-shadow: 0 0 0 3px var(--thread-hi);
+}
+.hs-bell-no {
+  padding-top: 3px;
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--thread);
+}
+.hs-bell-t {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 19px;
+  line-height: 1.12;
+}
+.hs-bell-k {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hs-bell-let .hs-bell-t > .stitch-in {
+  font-style: italic;
+}
+.hs-bell-let .hs-bell-b {
+  border-style: dashed;
+  background: none;
+}
+
+/* the swing tag that follows the scissors over the house */
+.hs-tag {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  width: max-content;
+  max-width: 268px;
+  padding: 9px 15px 10px 11px;
+  border: 1.3px solid var(--ink);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--note);
+  box-shadow:
+    2px 3px 0 -1px rgba(140, 47, 67, 0.2),
+    0 10px 16px -10px rgba(74, 12, 24, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.hs-tag[data-on] {
+  opacity: 1;
+}
+.hs-tag-hole {
+  grid-row: 1 / 3;
+  width: 11px;
+  height: 11px;
+  border: 1.3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 1px 1px 0 rgba(74, 12, 24, 0.25);
+}
+.hs-tag-t {
+  font-family: var(--font-read), Georgia, serif;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.32;
+  color: var(--ink);
+}
+.hs-tag-k {
+  margin-top: 4px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--thread);
+}
+@media (hover: none) {
+  .hs-tag {
+    display: none;
+  }
+}
+
+/* ── inside ────────────────────────────────────────────────────────────── */
+.hs-in {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  /* the page shows round the canvas until it has opened out over it */
+  background: transparent;
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.hs-in::backdrop {
+  background: transparent;
+}
+.hs-host {
+  position: absolute;
+  inset: 0;
+}
+.hs-screen {
+  position: absolute;
+  z-index: 2;
+  visibility: hidden;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: var(--paper);
+  outline: none;
+}
+/* the ink round the picture as it opens out */
+.hs-edge {
+  position: absolute;
+  pointer-events: none;
+  outline: 1.6px solid var(--ink);
+}
+/* what the screen showed from across the room, until the page itself is there */
+.hs-boot {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+.hs-boot canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hs-win[data-up] + .hs-boot {
+  opacity: 0;
+  transition-duration: 0.45s;
+}
+
+/* the window on the screen, dressed like the one in Education */
+.hs-win {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hs-win-bar {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 8px 0 14px;
+  background: var(--paper-deep);
+}
+.hs-win-bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.4px;
+  background: repeating-linear-gradient(to right, var(--thread) 0 7px, transparent 7px 12px);
+  opacity: 0.6;
+}
+.hs-win-dots {
+  display: flex;
+  gap: 6px;
+}
+.hs-win-dots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--dot-1);
+}
+.hs-win-dots i:nth-child(2) {
+  background: var(--dot-2);
+}
+.hs-win-dots i:nth-child(3) {
+  background: var(--dot-3);
+}
+.hs-win-at {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono), monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.hs-win-note {
+  flex: none;
+  padding-right: 8px;
+  font-family: var(--font-hand), cursive;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--thread);
+}
+.hs-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1.2px solid var(--ink);
+  border-radius: 999px;
+}
+.hs-tabs button {
+  height: 25px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hs-tabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.hs-win-b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+}
+.hs-win-b svg,
+.hs-btn svg,
+.hs-round svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hs-win-b:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.hs-win-b:disabled {
+  opacity: 0.35;
+}
+.hs-win-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.hs-site,
+.hs-doc {
+  position: absolute;
+  inset: 0;
+}
+.hs-site iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+.hs-slow {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  translate: -50% 0;
+  margin: 0;
+  padding: 8px 16px 9px;
+  border: 1.3px solid var(--ink);
+  border-radius: 4px;
+  background: var(--note);
+  font-family: var(--font-read), Georgia, serif;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.hs-slow a {
+  color: var(--thread);
+}
+.hs-doc {
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  scrollbar-width: thin;
+  scrollbar-color: var(--thread) transparent;
+}
+.hs-doc:focus-visible {
+  outline-offset: -3px;
+}
+/* the sheet fills the screen: the window is its frame */
+.hs-doc .pj-page {
+  min-height: 100%;
+}
+.hs-doc .pj-front {
+  padding: clamp(14px, 1.6vw, 22px) clamp(14px, 2.2vw, 32px) 28px;
+}
+.hs-doc .pj-front::before {
+  display: none;
+}
+.hs-doc .pj-body {
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+}
+/* it's laid out for the screen it's on, not for the window that's in */
+.hs-doc {
+  container-type: inline-size;
+}
+@container (max-width: 660px) {
+  .hs-doc .pj-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hs-doc .pj-fig {
+    width: min(100%, 260px);
+    margin: 0 auto;
+  }
+  .hs-doc .pj-title {
+    font-size: clamp(28px, 9.6cqi, 46px);
+  }
+}
+
+/* what you can do from the chair */
+.hs-bar {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.6vw, 22px);
+  height: 64px;
+  padding: 0 14px;
+  opacity: 0;
+  translate: 0 14px;
+  transition:
+    opacity 0.3s ease,
+    translate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.hs-in[data-seated] .hs-bar {
+  opacity: 1;
+  translate: 0 0;
+}
+.hs-btn,
+.hs-next {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tag-h);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 10px 18px -10px rgba(42, 10, 18, 0.7);
+}
+.hs-btn {
+  gap: 8px;
+  padding: 0 17px;
+  font-family: var(--font-mono), monospace;
+  font-size: var(--tag-size);
+  font-weight: 700;
+  letter-spacing: var(--tag-space);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+.hs-btn:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.hs-round {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+.hs-round:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.hs-where {
+  min-width: 178px;
+  margin: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.hs-where span {
+  margin-right: 9px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--thread);
+}
+
+/* ── narrower: the house on its own, and the board under it ────────────── */
+@media (max-width: 979px) {
+  .hs-stage {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    max-height: 86vh;
+    width: 100%;
+  }
+  /* the water falls on the left, and nothing else keeps the note clear of it */
+  .hs-hint {
+    left: auto;
+    right: 18px;
+  }
+  .hs-list {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 12px;
+  }
+  .hs-list ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  }
+}
+@media (max-width: 799px) {
+  .hs-bell {
+    padding-block: 11px 12px;
+  }
+  .hs-hint {
+    bottom: 12px;
+    font-size: 17px;
+  }
+  .hs-win-bar {
+    gap: 8px;
+    padding-left: 10px;
+  }
+  .hs-win-dots {
+    display: none;
+  }
+  .hs-bar {
+    gap: 8px;
+    padding: 0 8px;
+  }
+  .hs-btn {
+    padding: 0 13px;
+    letter-spacing: 0.06em;
+  }
+  .hs-where {
+    min-width: 0;
+    max-width: 42vw;
+    font-size: 16px;
+  }
+  /* there's nothing to lean into: the screen's already as big as it goes */
+  .hs-lean {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .hs-stage {
+    aspect-ratio: 3 / 4;
+  }
+}
+@media (max-height: 559px) {
+  .hs-lean {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .hs-win-at {
+    visibility: hidden;
+  }
+  .hs-where span {
+    display: none;
+  }
+}
+
+/* without the house, the board is the section */
+@media (scripting: none) {
+  .hs-stage {
+    display: none;
+  }
+  .hs-list {
+    position: static;
+    width: auto;
+    max-height: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-in[open] {
+    animation: hs-there 0.3s ease both;
+  }
+  .hs-list,
+  .hs-bar,
+  .hs-boot {
+    transition: none;
+  }
+  .hs-doc .pj-page *,
+  .hs-doc .pj-page *::before,
+  .hs-doc .pj-page *::after {
+    animation: none !important;
+  }
+}
+@keyframes hs-there {
+  from {
+    opacity: 0;
+  }
+}
+@media print {
+  .hs-stage {
+    display: none;
+  }
+  .hs-list {
+    position: static;
+    width: auto;
+    max-height: none;
+  }
+}

@@ -1,14 +1,14 @@
-/* ── Projects: a spiral-bound sketch pad ─────────────────────────────────
-   One burgundy ink on cartridge paper, like the rest of the site. A page's
-   data-draw state runs its drawing: done (static), ready (blank) and go. */
+/* ── A project's drafting sheet (ProjectSheet.tsx) ───────────────────────
+   One burgundy ink on cartridge paper, like the rest of the site: on the
+   screen in the project's room (house/house.css), and, bound in a spiral pad,
+   the cover of its own page (project-page.css). A sheet's data-draw state runs
+   its drawing: done (static), ready (blank) and go. */
 
 .pj {
   position: relative;
   width: min(var(--card-w), 100%);
   color: var(--ink);
   outline: none;
-  /* room for the coil when a page turn scrolls the pad back into view */
-  scroll-margin-top: 28px;
 }
 .pj-sr {
   position: absolute;
@@ -25,7 +25,6 @@
 /* the pad: pages stacked in one cell, with the edges of the pages beneath */
 .pj-pad {
   position: relative;
-  touch-action: pan-y;
 }
 .pj-pad::before,
 .pj-pad::after {
@@ -62,98 +61,17 @@
 .pj-pages {
   position: relative;
   z-index: 1;
-  display: grid;
-  perspective: 2400px;
-  perspective-origin: 50% 0;
 }
 .pj-page {
-  grid-area: 1 / 1;
   position: relative;
-  transform-origin: 50% 0;
-  transform-style: preserve-3d;
-}
-.pj-page[data-role="hidden"] {
-  visibility: hidden;
-}
-.pj-page[data-role="under"] {
-  z-index: 1;
-}
-.pj-page[data-role="top"] {
-  z-index: 2;
-}
-.pj-page[data-role="leaf"] {
-  z-index: 3;
-}
-.pj-page[data-role="leaf"][data-dir="next"] {
-  animation: pj-flip-up 0.9s cubic-bezier(0.5, 0.05, 0.3, 1) both;
-}
-.pj-page[data-role="leaf"][data-dir="prev"] {
-  animation: pj-flip-down 0.9s cubic-bezier(0.3, 0.05, 0.3, 1) both;
-}
-/* the page swings toward you and up over the coil. Only transforms here: an
-   opacity on the page itself would flatten it and show its front through the
-   back, so the faces fade on their own (below) */
-@keyframes pj-flip-up {
-  from {
-    transform: rotateX(0deg);
-  }
-  to {
-    transform: rotateX(178deg);
-  }
-}
-@keyframes pj-flip-down {
-  from {
-    transform: rotateX(178deg);
-  }
-  to {
-    transform: rotateX(0deg);
-  }
-}
-.pj-page[data-role="leaf"][data-dir="next"] > * {
-  animation: pj-leaf-out 0.9s linear both;
-}
-.pj-page[data-role="leaf"][data-dir="prev"] > * {
-  animation: pj-leaf-in 0.9s linear both;
-}
-@keyframes pj-leaf-out {
-  82% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes pj-leaf-in {
-  from {
-    opacity: 0;
-  }
-  18% {
-    opacity: 1;
-  }
-}
-
-/* both faces of the sheet; only the front carries the drawing */
-.pj-front,
-.pj-back {
-  background: var(--paper);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 .pj-front {
+  background: var(--paper);
   position: relative;
   height: 100%;
   padding: 44px var(--card-pad) var(--card-pad);
 }
-.pj-back {
-  position: absolute;
-  inset: 0;
-  transform: rotateX(180deg);
-  background:
-    repeating-linear-gradient(0deg, transparent 0 27px, rgba(140, 47, 67, 0.06) 27px 28px),
-    var(--paper-deep);
-}
-.pj-front::before,
-.pj-back::before {
+.pj-front::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -162,27 +80,6 @@
   border-radius: 3px;
   filter: url(#tb-rough-a);
 }
-/* the next page darkens under the lifting sheet, then clears */
-.pj-page[data-role="under"] .pj-front::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(rgba(74, 12, 24, 0.16), transparent 70%);
-  animation: pj-shade 0.9s ease both;
-}
-.pj-page[data-role="under"][data-draw="done"] .pj-front::after {
-  animation-direction: reverse;
-}
-@keyframes pj-shade {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
 /* ── the title block across the top of every sheet ─────────────────────── */
 .pj-block {
   display: flex;
@@ -444,90 +341,6 @@
   outline-offset: 3px;
 }
 
-/* ── controls ───────────────────────────────────────────────────────────── */
-.pj-nav {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 30px;
-}
-.pj-btn,
-.pj-tab {
-  position: relative;
-  border: 0;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: var(--cursor-pointer, pointer);
-  isolation: isolate;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease;
-}
-.pj-btn::before,
-.pj-tab::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border: 1.6px solid var(--ink);
-  border-radius: 999px;
-  filter: url(#tb-rough-s);
-}
-.pj-btn {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--round);
-  height: var(--round);
-  padding: 0;
-  border-radius: 50%;
-}
-.pj-btn:disabled {
-  opacity: 0.35;
-  cursor: var(--cursor-default, default);
-}
-.pj-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.pj-tab {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  min-height: var(--tag-h);
-  padding: 0 15px;
-  border-radius: 999px;
-  font-family: var(--font-mono), monospace;
-  font-size: var(--tag-size);
-  font-weight: 700;
-  letter-spacing: var(--tag-space);
-  text-transform: uppercase;
-  line-height: var(--tag-h);
-}
-.pj-tab-no {
-  font-weight: 400;
-  opacity: 0.7;
-}
-.pj-btn:not(:disabled):hover,
-.pj-tab:hover,
-.pj-tab[aria-current="page"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-.pj-btn:focus-visible,
-.pj-tab:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
-}
-
 /* ── the drawing ────────────────────────────────────────────────────────────
    ready: everything blank. go: strokes draw in order, then the hatching; the
    words are written in around them on their own clock (--d). */
@@ -683,17 +496,6 @@
     height: 31px;
     top: -14px;
   }
-  .pj-tab-name {
-    display: none;
-  }
-  .pj-tab {
-    min-width: 40px;
-    justify-content: center;
-    padding: 0 10px;
-  }
-  .pj-nav {
-    gap: 8px;
-  }
   .pj-notes {
     font-size: 16px;
   }
@@ -706,22 +508,6 @@
   .pj-spec > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
-  }
-}
-
-/* no JavaScript: no turning, every page listed in order */
-@media (scripting: none) {
-  .pj-pages {
-    display: block;
-  }
-  .pj-page[data-role="hidden"] {
-    visibility: visible;
-  }
-  .pj-page + .pj-page {
-    margin-top: 28px;
-  }
-  .pj-nav {
-    display: none;
   }
 }
 

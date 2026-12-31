@@ -2,8 +2,8 @@
 draft: true
 ---
 
-<!-- The drafting file behind ogGIT's sketchbook page. What's written below is
-     only what the sketchbook page already says, sorted under the headings; the
+<!-- The drafting file behind ogGIT's drafting sheet. What's written below is
+     only what the drafting sheet already says, sorted under the headings; the
      rest is yours to write. These comments never show on the site.
      When it reads true and whole, delete "draft: true" to publish it.
      Images: put them in public/projects/oggit/ and write

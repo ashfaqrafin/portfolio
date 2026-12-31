@@ -4,7 +4,7 @@ import type { Logo, LogoShape } from "@/lib/projects/logo";
 
 /* A project's logo as pencil strokes. Every shape is drawn twice: the line, then
    a lighter retrace slightly off it, the way a sketch gets gone over. Filled
-   shapes are hatched in once their outline is down. sketchbook.css runs it all
+   shapes are hatched in once their outline is down. sheet.css runs it all
    from the page's data-draw state; this only lays the strokes out. */
 
 // a page with no logo yet: a blank sheet with a folded corner

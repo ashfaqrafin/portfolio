@@ -1,5 +1,5 @@
 /* ── A project's own page (app/projects/[slug]) ──────────────────────────
-   The sketchbook page as its cover, then the drafting file behind it and the
+   The drafting sheet as its cover, then the drafting file behind it and the
    photographs of the real thing. */
 
 .pjc {
@@ -20,13 +20,10 @@
   color: var(--ink);
 }
 
-/* the cover: one page, no turning; it draws itself on arrival in CSS alone,
+/* the cover: it draws itself on arrival in CSS alone,
    and arrives drawn with reduced motion */
 .pj-solo {
   margin-top: 6px;
-}
-.pj-solo .pj-pages {
-  display: block;
 }
 @media (prefers-reduced-motion: reduce) {
   .pj-solo .pj-page *,

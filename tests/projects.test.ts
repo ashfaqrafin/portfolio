@@ -73,6 +73,12 @@ test("project: defaults, plain-text notes, and only web links", () => {
   for (const href of ["javascript:alert(1)", "data:text/html,x", "/relative", "ftp://x.dev"]) {
     assert.throws(() => parseProjectFile("demo", file(`${base}\nlinks:\n  - label: X\n    href: "${href}"`)), /links/, href);
   }
+  // the site that runs on the screen in its room: https only, or a secure page couldn't show it
+  assert.equal(parseProjectFile("demo", file(`${base}\nsite: https://demo.dev/app\nroom: cafe`)).site, "https://demo.dev/app");
+  for (const site of ["http://demo.dev", "javascript:alert(1)", "/relative", "https://localhost:3000"]) {
+    assert.throws(() => parseProjectFile("demo", file(`${base}\nsite: "${site}"`)), /site/, site);
+  }
+  assert.throws(() => parseProjectFile("demo", file(`${base}\nroom: dungeon`)), /room/);
   assert.throws(() => parseProjectFile("demo", file(base.replace("2026", "last year"))), /year/);
   assert.throws(() => parseProjectFile("demo", file(`${base}\nsecret: 1`)), /secret|Unrecognized/);
 });

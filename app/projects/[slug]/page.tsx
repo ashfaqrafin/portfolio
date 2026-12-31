@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ProjectSheet } from "@/app/components/projects/SketchBook";
+import { ProjectSheet } from "@/app/components/projects/ProjectSheet";
 import Masthead from "@/app/components/site/Masthead";
 import SiteFooter from "@/app/components/site/SiteFooter";
 import Markdown from "@/app/components/threadboard/Markdown";
 import { getProject, getProjects } from "@/lib/projects/data";
 import "@/app/components/projects/project-page.css";
 
-/* A project's own page: its sketchbook page as the cover, drawing itself in
+/* A project's own page: its drafting sheet as the cover, drawing itself in
    as you arrive (pure CSS, so it draws without JavaScript too, and arrives
    drawn with reduced motion), then the drafting file behind it, the case
    study (content/projects/cases/<slug>.md), and the photographs of the real
@@ -46,7 +46,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
       <Masthead />
       <article className="sheet pjc" data-no-cut>
         <Link className="pjc-back stitch" href="/#projects">
-          <span aria-hidden="true">&larr;</span> back to the sketchbook
+          <span aria-hidden="true">&larr;</span> back to the house
         </Link>
 
         <div className="pj pj-solo">

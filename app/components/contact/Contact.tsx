@@ -1,20 +1,26 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FocusEvent, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import Pipeline from "./Pipeline";
+import type { Post } from "./post";
+import { PostSound } from "./post-sound";
 import "../site/site.css";
 import "./contact.css";
 import "./pipeline.css";
 
-/* Contact, as a transmission pipeline (the scene is Pipeline.tsx). Until a
-   message is sent the section is only the form and its airmail label: the
-   cast takes no room. "Seal and send" folds the form away and opens the stage
-   in its place, and each character walks on as their act begins: the tailor
-   stitches the words into a packet, the coder breaks the errors blocking the
-   route, the dakpion runs it to the post box. He keeps running until the
-   server answers; the drop only happens once it has accepted the message. A
-   refusal stamps "returned to sender", then the form comes back with the
-   reason and everything that was typed.
+/* Contact, as a letter on its way (the film is post.ts, its frame Pipeline.tsx).
+   Until a message is sent the section is only the form and its airmail label.
+   "Seal and send" posts it at once, and the box it was typed in lifts off the
+   page, folds itself into an envelope and sets out, in one unbroken shot: the
+   tailor sews it shut, the coder clears the errors off the road, the dakpion
+   runs with it to the post box. He runs for as long as the server takes to
+   answer; the box only comes into sight once it has accepted the message. A
+   refused letter is stamped "returned to sender", flies back and unfolds where
+   it was written, and the form's there again with the reason and everything
+   that was typed.
+
+   The film is fetched and drawn when the form is first touched, so it's ready
+   by the time there's something to send.
 
    POSTs to app/api/contact (validated, rate-limited, honeypot) and lands in the
    owner's studio inbox. Without JavaScript the form can't send, so the direct
@@ -36,7 +42,8 @@ const MIN = 10;
 export type DirectLink = { label: string; href: string };
 
 type Via = "email" | "whatsapp" | "social";
-type Phase = "idle" | "sending" | "sent" | "returned";
+/** sealing: posted, and waiting for the film if it's still being drawn */
+type Phase = "idle" | "sealing" | "sending" | "sent" | "returned";
 type Fields = Partial<Record<"message" | "reply" | "name", string>>;
 type Answer = { ok?: boolean; error?: string; fields?: Fields; receivedAt?: string };
 
@@ -53,6 +60,9 @@ const ACT_STATUS = [
   "Dropping it in the box…",
 ];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** the stage opening where the form was, and closing on it again */
+const OPENING = { duration: 950, easing: "cubic-bezier(0.5, 0, 0.2, 1)" };
 
 function localCheck(message: string, via: Via, reply: string): Fields {
   const f: Fields = {};
@@ -132,27 +142,81 @@ export default function Contact({ direct = [] }: { direct?: DirectLink[] }) {
   const [website, setWebsite] = useState(""); // honeypot
   const [phase, setPhase] = useState<Phase>("idle");
   const [act, setAct] = useState(0);
-  const [hits, setHits] = useState(0);
+  const [answer, setAnswer] = useState<Answer | null>(null);
   const [fields, setFields] = useState<Fields>({});
   const [error, setError] = useState("");
-  const [receivedAt, setReceivedAt] = useState("");
   // a refused packet stays on stage for a moment ("returned to sender") before the form returns
   const [bounced, setBounced] = useState(false);
   // each try that doesn't go: a field that won't do pulls its stitch tight again (contact.css)
   const [snags, setSnags] = useState(0);
+  // it came back to where it was written: the form's put there without a flourish
+  const [back, setBack] = useState(false);
   const shownAt = useRef(0);
-  const sceneRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const alive = useRef(true);
+  const film = useRef<Promise<Post | null> | null>(null);
+  const hurry = useRef({ on: false });
+  const sound = useRef<PostSound | null>(null);
+  /** the form as it was when it was sent: where the words were, its height, and a likeness of it to fade from */
+  const [left0, setLeft0] = useState<{ film: Post | null; sound: PostSound | null; from: DOMRect; height: number; ghost: HTMLElement } | null>(null);
 
   useEffect(() => {
     shownAt.current = Date.now();
     alive.current = true;
     return () => {
       alive.current = false;
+      film.current?.then((f) => f?.dispose());
+      film.current = null;
+      sound.current?.dispose();
+      sound.current = null;
     };
   }, []);
 
-  const busy = phase === "sending";
+  /** someone's writing: have the film ready */
+  const ready = () => {
+    if (calm()) return Promise.resolve(null);
+    return (film.current ??= import("./post")
+      .then((m) => m.createPost(hurry.current))
+      .then((f) => (alive.current ? f : (f.dispose(), null)))
+      .catch((err) => {
+        console.warn("[contact] the film is unavailable", err);
+        return null;
+      }));
+  };
+
+  // the stage opens from the form's height to its own, the form fading off it, and is kept in view
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (phase !== "sending" || !stage || !left0) return;
+    // near enough the form's height (it is, but on a phone), it keeps to it: the page under it needn't move
+    const near = Math.abs(stage.offsetHeight - left0.height) < 150;
+    if (near) stage.style.minHeight = `${left0.height}px`;
+    const height = stage.offsetHeight;
+    const top = stage.getBoundingClientRect().top;
+    const glide = top < 76 || top + height > window.innerHeight - 8 ? top - Math.max(76, (window.innerHeight - height) / 2) : 0;
+    if (calm()) {
+      if (glide) window.scrollBy({ top: glide, behavior: "instant" });
+      return;
+    }
+    const { ghost } = left0;
+    stage.append(ghost);
+    // the likeness is on the screen before anything moves: a browser that's already gliding draws what's new a frame late, and the form would blink
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(() => {
+        if (glide) window.scrollBy({ top: glide, behavior: "smooth" });
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: Math.abs(glide) > 160 ? 760 : 380, easing: "ease-in-out", fill: "forwards" }).onfinish = () => ghost.remove();
+      });
+    });
+    if (!near) stage.animate([{ height: `${left0.height}px` }, { height: `${height}px` }], OPENING);
+    return () => {
+      cancelAnimationFrame(id);
+      ghost.remove();
+    };
+  }, [phase, left0]);
+
+  const busy = phase === "sealing" || phase === "sending";
   const left = MAX - message.length;
   const replyShown = reply.trim() ? (via === "whatsapp" ? `WhatsApp ${reply.trim()}` : reply.trim().replace(/^https?:\/\/(www\.)?/, "")) : "";
 
@@ -167,65 +231,65 @@ export default function Contact({ direct = [] }: { direct?: DirectLink[] }) {
       document.getElementById(`${uid}-${Object.keys(local)[0]}`)?.focus();
       return;
     }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const T = (ms: number) => (reduced ? Math.min(ms, 150) : ms);
-    const step = async (ms: number) => {
-      await wait(T(ms));
-      return alive.current;
-    };
-    setPhase("sending");
-    // the stage opens where the form was: keep it in view
-    requestAnimationFrame(() => {
-      const r = sceneRef.current?.getBoundingClientRect();
-      if (r && (r.top < 0 || r.bottom > window.innerHeight)) sceneRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
-    });
-    setHits(0);
-    setAct(1);
-    const request: Promise<Answer> = fetch("/api/contact", {
+    setPhase("sealing");
+    setAct(0);
+    setAnswer(null);
+    setBack(false);
+    fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message, name, via, reply, website, elapsed: Date.now() - shownAt.current }),
     })
       .then(async (res) => (await res.json().catch(() => ({}))) as Answer)
-      .catch(() => ({ ok: false, error: "No connection. Your words are still here; try again." }));
+      .catch((): Answer => ({ ok: false, error: "No connection. Your words are still here; try again." }))
+      .then((a) => alive.current && setAnswer(a));
 
-    // 1 · weave
-    if (!(await step(1650))) return;
-    // 2 · the blocks drop, then one command each breaks them
-    setAct(2);
-    if (!(await step(560))) return;
-    for (let k = 1; k <= 4; k++) {
-      setHits(k);
-      if (!(await step(430))) return;
+    // made here, in the click itself, or the browser won't let it be heard
+    if (!calm()) {
+      try {
+        sound.current ??= new PostSound();
+        sound.current.wake();
+      } catch {
+        // no audio to be had: it's as good without
+      }
     }
-    if (!(await step(520))) return;
-    // 3 · the sprint: he keeps running until the server has answered
-    setAct(3);
-    const [res] = await Promise.all([request, wait(T(2200))]);
-    if (!alive.current) return;
-    if (res.ok) {
-      setAct(4);
-      setReceivedAt(res.receivedAt ?? new Date().toISOString());
-      if (!(await step(1050))) return;
-      setAct(5);
-      setPhase("sent");
-    } else {
-      setPhase("returned");
-      setError(res.error ?? "Something went wrong.");
-      setFields(res.fields ?? {});
-      if (res.fields && Object.keys(res.fields).length) setSnags((n) => n + 1);
-      setBounced(true);
-      if (!(await step(1600))) return;
-      setBounced(false);
-    }
+    // it's nearly always ready; if it isn't soon, the drawings do without it
+    hurry.current.on = true;
+    const made = await Promise.race([ready(), wait(1500).then(() => null)]);
+    const f = made?.lost ? null : made;
+    const body = bodyRef.current;
+    const box = boxRef.current;
+    if (!alive.current || !body || !box) return;
+    const ghost = body.cloneNode(true) as HTMLElement;
+    ghost.className = "ct-body ct-ghost";
+    ghost.inert = true;
+    ghost.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+    setLeft0({ film: f, sound: sound.current, from: box.getBoundingClientRect(), height: body.offsetHeight, ghost });
+    setPhase("sending");
+  }
+
+  /** the film's got to the refusal: it's stamped now, and will be back here in a moment */
+  function refused() {
+    setPhase("returned");
+    setError(answer?.error ?? "Something went wrong.");
+    setFields(answer?.fields ?? {});
+    setBounced(true);
+    const stage = stageRef.current;
+    if (stage && left0?.film && !stage.style.minHeight) stage.animate([{ height: `${stage.offsetHeight}px` }, { height: `${left0.height}px` }], { ...OPENING, delay: 1250, fill: "forwards" });
+  }
+
+  function ended(ok: boolean) {
+    if (ok) return setPhase("sent");
+    if (answer?.fields && Object.keys(answer.fields).length) setSnags((n) => n + 1);
+    setBack(!!left0?.film);
+    setBounced(false);
   }
 
   function again() {
     setMessage("");
     setPhase("idle");
     setAct(0);
-    setHits(0);
-    setReceivedAt("");
+    setAnswer(null);
     shownAt.current = Date.now();
   }
 
@@ -234,12 +298,11 @@ export default function Contact({ direct = [] }: { direct?: DirectLink[] }) {
       ? "Path clear ✓ · transmission received"
       : phase === "returned"
         ? `Returned to sender · ${error}`
-        : phase === "sending"
+        : busy
           ? ACT_STATUS[act]
           : "";
   const stage = phase === "sending" || phase === "sent" || bounced;
   const errId = (k: keyof Fields) => (fields[k] ? `${uid}-${k}-err` : undefined);
-  const snippet = message.trim().slice(0, 30) + (message.trim().length > 30 ? "…" : "");
   /** a field's seam: filled in (sewn), wrong (puckered), and which try it's on */
   const seam = (value: string, k: keyof Fields) => ({
     "data-filled": value.trim() ? "" : undefined,
@@ -270,27 +333,39 @@ export default function Contact({ direct = [] }: { direct?: DirectLink[] }) {
       </header>
 
       {stage ? (
-        <div className="ct-stage" ref={sceneRef} data-phase={phase}>
+        <div className="ct-stage" ref={stageRef} data-phase={phase}>
           <div className="ct-scene">
-            <Pipeline act={act} hits={hits} snippet={snippet} replyTo={replyShown} failed={phase === "returned"} receivedAt={receivedAt} />
+            {left0 && (
+              <Pipeline
+                film={left0.film}
+                sound={left0.sound}
+                words={message}
+                from={left0.from}
+                replyTo={replyShown}
+                answer={answer && !!answer.ok}
+                receivedAt={answer?.receivedAt ?? ""}
+                onAct={setAct}
+                onRefused={refused}
+                onEnd={ended}
+              />
+            )}
           </div>
-          {phase === "sent" && (
-            <div className="ct-thanks">
-              <div>
-                <p className="ct-thanks-h">Thank you{name.trim() ? `, ${name.trim()}` : ""}.</p>
-                <p className="ct-thanks-p">
-                  Your packet is in my post box. I&rsquo;ll reply {via === "email" ? "by email" : via === "whatsapp" ? "on WhatsApp" : "through your profile"}, usually within a
-                  few days.
-                </p>
-              </div>
-              <button type="button" className="ct-btn ct-btn-ghost" onClick={again}>
-                Write another
-              </button>
+          {/* its room is kept from the start, so nothing moves when it's said */}
+          <div className="ct-thanks" data-on={phase === "sent" || undefined} inert={phase !== "sent"}>
+            <div>
+              <p className="ct-thanks-h">Thank you{name.trim() ? `, ${name.trim()}` : ""}.</p>
+              <p className="ct-thanks-p">
+                Your packet is in my post box. I&rsquo;ll reply {via === "email" ? "by email" : via === "whatsapp" ? "on WhatsApp" : "through your profile"}, usually within a
+                few days.
+              </p>
             </div>
-          )}
+            <button type="button" className="ct-btn ct-btn-ghost" onClick={again}>
+              Write another
+            </button>
+          </div>
         </div>
       ) : (
-        <div className="ct-body">
+        <div className="ct-body" ref={bodyRef} data-back={back || undefined} onFocusCapture={ready}>
           <form className="ct-form" onSubmit={send} noValidate aria-busy={busy}>
             <div className="ct-field">
               <label className="ct-label-k" htmlFor={`${uid}-message`}>
@@ -298,6 +373,7 @@ export default function Contact({ direct = [] }: { direct?: DirectLink[] }) {
               </label>
               <span className="ct-sew ct-sew-box" {...seam(message, "message")}>
                 <textarea
+                  ref={boxRef}
                   id={`${uid}-message`}
                   className="ct-textarea"
                   value={message}

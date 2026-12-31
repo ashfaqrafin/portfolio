@@ -1,4 +1,4 @@
-/* Shared by the schema (server) and the sketchbook (client), so the client
+/* Shared by the schema (server) and the drafting sheet (client), so the client
    bundle never pulls in zod. */
 
 export const STATUSES = ["shipped", "in-progress", "archived"] as const;

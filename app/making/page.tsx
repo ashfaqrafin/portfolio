@@ -158,11 +158,11 @@ export default function MakingPage() {
           <figure className="mk-fig">
             <div className="mk-row mk-row-2">
               <Print src="/making/education-source.webp" w={640} h={960} alt="The education portrait as it was drawn: me in a burgundy suit, in full colour, on its original chequered background." />
-              <Print src="/education/avatar.webp" w={496} h={1200} alt="The same portrait on the site: cut out and printed in burgundy ink, contours inked." className="mk-print-bare mk-one-ink" />
+              <Print src="/education/avatar.webp" w={496} h={1200} alt="The same portrait on the site: cut out and printed in burgundy ink, contours inked, with flowers embroidered on the lapel and up the trouser legs." className="mk-print-bare mk-one-ink" />
             </div>
             <figcaption>
-              <strong>The education plate.</strong> The portrait, and what <code>npm run education:art</code> makes of it: cut out of its ground. The page
-              prints it in the site&rsquo;s one ink, inks the contours and lays a few hatched strokes in the folds; three subjects orbit it as balls of
+              <strong>The education plate.</strong> The portrait, and what <code>npm run education:art</code> makes of it: cut out of its ground, with a
+              little embroidery sewn on the lapel and the long panels, and flowering vines climbing the trouser legs. The page prints it in the site&rsquo;s one ink, inks the contours and lays a few hatched strokes in the folds; three subjects orbit it as balls of
               particles in three.js.
             </figcaption>
           </figure>
@@ -175,8 +175,9 @@ export default function MakingPage() {
               <Print src="/contact/postbox.webp" w={191} h={507} alt="A tall post box." className="mk-print-bare" />
             </div>
             <figcaption>
-              <strong>The contact scene.</strong> Its cast. Send a message and each walks on in turn: the tailor stitches your words into a packet, the coder
-              clears the errors off the route, and the dakpion runs it to the post box, while it really sends.
+              <strong>The contact scene.</strong> Its cast. Send a message and it goes from hand to hand in one shot: the tailor sews your words shut, the coder
+              tears up the errors in the way, and the dakpion runs with it to the post box, while it really sends. The drawings themselves move, bent at the
+              joints on a fine mesh.
             </figcaption>
           </figure>
         </section>

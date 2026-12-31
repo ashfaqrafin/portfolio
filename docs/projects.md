@@ -1,12 +1,50 @@
-# The projects sketchbook
+# Projects: the house
 
-Part III of the home page is a spiral-bound sketch pad with one project per page. When a page lands, the project's logo draws itself in burgundy pencil, stroke by stroke. Then the details are written in around it. Each page is laid out like a drafting sheet: a title block across the top (sheet number, subject, year), the drawing on the left, and on the right the title, the tagline, the notes (a list's points are numbered and ruled off), a spec table ("Built with", the tech stack; and your role) and the links. Turning a page flips it up over the coil.
+Part III of the home page is a house with a room for every project and one still to let: brick, with a tiled roof, dormers and a smoking chimney, in its own bit of garden, and cut open along the street so the rooms show. It's drawn in the site's one burgundy ink (three.js): it draws itself line by line when it's scrolled to, then the colour washes in. Each room is papered in a different cloth (pinstripe, windowpane, herringbone, gingham) and furnished for its project. Pointing at a room, or at its bell on the board beside the house, turns its lamp up; dragging turns the house round.
 
-You can turn pages with the arrow buttons, the numbered tabs, the ← and → keys, or a swipe on a phone. With reduced motion turned on, pages switch instantly and arrive already drawn. Without JavaScript, every project is listed in order.
+**It's never quite still.** A spring comes down some rocks beside the house into a pool, with a paper boat on it, and the brook runs off the front of the ground and away into the paper. The tree sways and lets a leaf go now and then, birds go round the chimney, smoke unwinds from it, a cloud goes by behind, and the weathervane (a needle and thread) turns. With reduced motion all of it stands still.
+
+**Every room has a computer with the project's home page on it**, and you can make it out from the street. Going in, the picture opens out from its card to fill the window, and one unbroken move takes you in through the open side of the room and down into the chair, where the same page is waiting:
+
+- **A project with a live site** (`site:`) shows a photograph of its home page from the street, and at the desk the site itself, working: you can scroll it, type in it and click round it. There are buttons to reload it and to open it in its own tab.
+- **A project without one yet** shows a home page made up from its file: its name, its drawing, its tagline and its points, in a look that goes with the room. It says it isn't online yet.
+
+Behind a second tab, "The notes", is the project's drafting sheet: the logo drawing itself in pencil, the notes, what it's built with, and the links.
+
+From the chair you can go to the next room, lean in, or stand up. Escape and the browser's Back button stand you up too, and leave the page where it was. While you're in a room the address is `/#project-<slug>`, and that link takes someone else straight to the same chair.
+
+On a phone the house is taller and narrower, and the screens stand on end. With reduced motion there's no flying: you're simply there. Without WebGL or JavaScript, the board links to each project's own page.
+
+**The last room is always to let.** You're in it, cutting the wallpaper for the next project. It leads to the contact form.
+
+## When a project is finished
+
+1. Add one line to its file:
+
+   ```md
+   site: https://your-project.example
+   ```
+
+2. Run `npm run sites`. It photographs the site's home page for the computer in its room (`public/projects/<slug>/home.webp`, and `home-tall.webp` for phones), and checks that the site may be shown there at all.
+
+3. Commit both, and redeploy. Run `npm run sites` again whenever the site's home page changes. Without a photograph everything still works; from the street its computer just shows the made-up page.
+
+**If it says a site won't show:** a site can refuse to be put inside another page, and many do by default; the visitor would only see a blank screen. In a Next.js project the way to allow it is usually this, in *that* project's `next.config.ts`:
+
+```ts
+async headers() {
+  return [{
+    source: "/:path*",
+    headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self' https://your-portfolio.example" }],
+  }];
+}
+```
+
+and no `X-Frame-Options` header. A site that signs people in with cookies may not keep them signed in on the screen, because browsers block cookies for a site inside another one; the button that opens it in its own tab is there for that.
 
 ## Adding a project
 
-Add two files to `content/projects/`, both named after the project's slug:
+A new project is a new room: the house is laid out from however many there are, and stays about as tall as it's wide. When the rooms don't come out even, the odd ones make a lower wing with a terrace on it. Add two files to `content/projects/`, both named after the project's slug:
 
 **`<slug>.md`**: frontmatter, then the notes as plain text.
 
@@ -18,10 +56,10 @@ year: "2026"                # or 2024 – 2025, or 2025 – now
 kind: University project    # shown as the page's "Subject"
 status: shipped             # optional stamp: shipped | in-progress | archived
 role: Full-stack developer  # optional
+site: https://example.com   # optional: the live site, shown on the screen in its room (https only)
+room: cafe                  # optional: workshop | newsroom | council | cafe | atelier | library
 stack: [Next.js 16, Prisma 7, PostgreSQL]   # up to 10, shown as "Built with"
-links:                      # up to 4, http(s) only
-  - label: Live site
-    href: https://example.com
+links:                      # up to 4, http(s) only; the live site gets its own link by itself
   - label: Source
     href: https://github.com/ashfaqrafin/community-courier
 order: 20                   # lower comes first
@@ -33,7 +71,7 @@ A blank line starts a new paragraph, and a run of lines starting
 with "- " becomes a list.
 ```
 
-**Photographs and a case study** (optional): a project can also list `photos:` of the real thing, and have a case study in `content/projects/cases/<slug>.md`. Both show on the project's own page, `/projects/<slug>`, which opens with its sketchbook page. Once either is there, the sketchbook page offers **Open the drafting file →**. See [site.md](site.md#case-studies-contentprojectscasesslugmd).
+**Photographs and a case study** (optional): a project can also list `photos:` of the real thing, and have a case study in `content/projects/cases/<slug>.md`. Both show on the project's own page, `/projects/<slug>`, which opens with its drafting sheet. Once either is there, the sheet offers **Open the drafting file →**. See [site.md](site.md#case-studies-contentprojectscasesslugmd).
 
 **`<slug>.svg`** (optional): the logo the page draws.
 - **Use outlines.** Every shape is drawn as a line, in the order it appears in the file, so put shapes in the order you'd sketch them.
@@ -61,7 +99,11 @@ The logo reader keeps only geometry. Scripts, event handlers, styles, links, ima
 
 | Path | What it is |
 | --- | --- |
-| `content/projects/` | The pages: `.md` details and `.svg` logos |
+| `content/projects/` | The projects: `.md` details and `.svg` logos |
 | `lib/projects/` | Schema (`schema.ts`), file parsing (`file.ts`), the safe SVG reader and line-art/illustration detection (`logo.ts`), cached loading (`data.ts`) |
 | `app/api/projects/[slug]/art` | Renders an illustration logo to WebP |
-| `app/components/projects/` | `SketchBook.tsx` (pages, turning, drawing state), `LogoDrawing.tsx`, `sketchbook.css` |
+| `app/components/house/` | The house. `House.tsx` (the board, going in and out, what's on the screen), `engine.ts` (the scene, the camera, the canvas), `plan.ts` (how many rooms to a storey), `flight.ts` (the camera's path), `furnish.ts` (what's in each kind of room), `building.ts` (walls, roof, terrace, garden, the spring), `alive.ts` (the water, leaves, birds, smoke and clouds: where they are; how they move is in `shaders.ts`), `homepage.ts` and `Homepage.tsx` (the home page on a project's computer until it has its own: one layout, drawn on the screen and as a real page), `kit.ts` and `shaders.ts` (how things are drawn), `house.css` |
+| `app/components/projects/` | `ProjectSheet.tsx` (the drafting sheet), `LogoDrawing.tsx`, `sheet.css` |
+| `scripts/sites.mjs` | `npm run sites`: photographs each live site's home page, and checks it may be shown on its screen |
+
+To add a kind of room: name it in `lib/projects/rooms.ts`, then give it its colours in `LOOKS` and its things in `SETS` in `furnish.ts`, and its home page a look in `HOMES` in `homepage.ts`.
