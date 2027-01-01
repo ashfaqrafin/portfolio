@@ -102,12 +102,11 @@ export async function saveArticle(_prev: SaveState, formData: FormData): Promise
   const numbered = numberByCitation(parsed.data.body, parsed.data.sources);
   const article = { ...parsed.data, body: numbered.body, sources: numbered.items } as Article;
 
-  const existing = await store.get(article.slug, { includeDrafts: true });
-  if (editing && !existing) return { formError: "That article no longer exists." };
-  if (!editing && existing) return { fieldErrors: { slug: ["That slug is already taken."] } };
-
   // threads may only point at existing articles, never at the article itself
-  const known = new Set((await store.list({ includeDrafts: true })).map((a) => a.slug));
+  const known = new Set((await store.listMeta({ includeDrafts: true })).map((a) => a.slug));
+  const exists = known.has(article.slug);
+  if (editing && !exists) return { formError: "That article no longer exists." };
+  if (!editing && exists) return { fieldErrors: { slug: ["That slug is already taken."] } };
   const bad = article.connectsTo.filter((c) => c.slug === article.slug || !known.has(c.slug)).map((c) => c.slug);
   if (bad.length) return { fieldErrors: { connectsTo: [`Unknown or self thread: ${bad.join(", ")}`] } };
 
@@ -172,7 +171,7 @@ export async function importArticles(_prev: ImportState, formData: FormData): Pr
   }
 
   // threads may point at existing articles or at other files in this upload, never at themselves
-  const existing = new Set((await store.list({ includeDrafts: true })).map((a) => a.slug));
+  const existing = new Set((await store.listMeta({ includeDrafts: true })).map((a) => a.slug));
   const known = new Set([...existing, ...inBatch]);
   for (const { file, article, note } of ready) {
     const bad = article.connectsTo.filter((c) => c.slug === article.slug || !known.has(c.slug)).map((c) => c.slug);

@@ -13,7 +13,7 @@ import StatusButton from "./StatusButton";
 async function Articles({ searchParams }: { searchParams: PageProps<"/studio">["searchParams"] }) {
   if (!(await isOwner())) redirect("/signin?callbackUrl=/studio"); // gate 2
 
-  const [all, sp] = await Promise.all([store.list({ includeDrafts: true }), searchParams]);
+  const [all, sp] = await Promise.all([store.listMeta({ includeDrafts: true }), searchParams]);
   const rows = [...all].reverse();
   const published = all.filter((a) => a.status === "published");
   const graph = buildGraph(published);

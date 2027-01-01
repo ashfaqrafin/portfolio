@@ -62,6 +62,7 @@
   pointer-events: none;
   border: 1.6px solid var(--ink);
   filter: url(#tb-rough-s);
+  will-change: transform;
 }
 .ed-gl {
   position: absolute;
@@ -88,6 +89,8 @@
 }
 .ed-strings {
   z-index: 3;
+  /* redrawn every frame, and the tags below moved: layers of their own, so the page isn't painted with them */
+  will-change: transform;
 }
 .ed-strings path {
   fill: none;
@@ -178,6 +181,7 @@
   white-space: nowrap;
   pointer-events: auto;
   cursor: var(--cursor-pointer, pointer);
+  will-change: transform;
   box-shadow:
     2px 3px 0 -1px rgba(140, 47, 67, 0.2),
     0 10px 16px -10px rgba(74, 12, 24, 0.45);

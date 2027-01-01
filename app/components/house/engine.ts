@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { ATLAS } from "../crossroads/crossroads";
 import FRAMES from "../crossroads/frames.json";
+import { calm } from "../site/calm";
 import { raise, ROOFTOP } from "./building";
 import { along, bezier, clamp, distance, makePath, overQuad, smooth, type Path, type Rect, type View } from "./flight";
 import { LAMP, LOOKS, SCREEN_FOOT, SCREEN_Z, screenSize, type Setting } from "./furnish";
@@ -96,6 +97,7 @@ export async function createHouse(stage: HTMLElement, opts: Opts): Promise<Engin
   const edge = document.createElement("div");
   edge.className = "hs-edge";
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking stalls the page while they compile
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const css = getComputedStyle(document.documentElement);
   const face = (v: string, or: string) => css.getPropertyValue(v).trim() || or;
@@ -405,27 +407,31 @@ export async function createHouse(stage: HTMLElement, opts: Opts): Promise<Engin
   moving(me);
   me.visible = false;
   scene.add(me);
-  const [AW, AH] = FRAMES.size;
   const snip = FRAMES.sets.shears as { scale: number; frames: number[][] };
+  // only the part of the sheet he's on, and a little round it: the whole of it is 2800 × 1680
+  const AX = Math.floor(Math.min(...snip.frames.map((f) => f[0]))) - 4;
+  const AY = Math.floor(Math.min(...snip.frames.map((f) => f[1]))) - 4;
+  const AW = Math.ceil(Math.max(...snip.frames.map((f) => f[0] + f[2]))) + 4 - AX;
+  const AH = Math.ceil(Math.max(...snip.frames.map((f) => f[1] + f[3]))) + 4 - AY;
   let pose = -1;
   const strike = (i: number) => {
     if (i === pose) return;
     pose = i;
     const [x, y, w, h, ax, ay] = snip.frames[i];
     const u = (1.78 / FRAMES.height) * snip.scale;
-    me.material.uniforms.uCrop.value.set(x / AW, 1 - (y + h) / AH, w / AW, h / AH);
+    me.material.uniforms.uCrop.value.set((x - AX) / AW, 1 - (y - AY + h) / AH, w / AW, h / AH);
     me.scale.set(w * u, h * u, 1);
     me.position.set(home.x + 0.42 + (w / 2 - ax) * u, home.y + (ay - h / 2) * u, -0.25);
   };
   strike(0);
   faded.push(me.material);
-  loadImage(ATLAS).then((img) => {
+  loadPicture(ATLAS, [AX, AY, AW, AH]).then((img) => {
     if (gone || !img) return;
     me.material.uniforms.uMap.value = picture(img);
     me.visible = true;
     wake();
   });
-  loadImage(window.innerWidth <= 720 ? "/hero/shade-m.webp" : "/hero/shade.webp").then((img) => {
+  loadPicture(window.innerWidth <= 720 ? "/hero/shade-m.webp" : "/hero/shade.webp").then((img) => {
     if (gone || !img) return;
     paperMat.uniforms.uShade.value = picture(img);
     paperMat.uniforms.uShaded.value = 0.85;
@@ -780,8 +786,33 @@ export async function createHouse(stage: HTMLElement, opts: Opts): Promise<Engin
   rest = frameHouse();
   view = rest;
   if (!still) for (const m of faded) m.uniforms.uShown.value = 0;
-  // compiled now, while nobody's looking, so the first frame doesn't hitch
-  await renderer.compileAsync(scene, camera).catch(() => {});
+  // compiled now, while nobody's looking, so the first frame doesn't hitch: one program at a
+  // time, as all of them at once hold up the graphics process, and the page scrolling by with it
+  const seen = new Set<THREE.Material>();
+  const samples: THREE.Mesh[] = [];
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || seen.has(mesh.material as THREE.Material)) return;
+    seen.add(mesh.material as THREE.Material);
+    samples.push(mesh);
+  });
+  for (const mesh of samples) {
+    if (gone) break;
+    const had = renderer.info.programs?.length ?? 0;
+    await renderer.compileAsync(mesh, camera, scene).catch(() => {});
+    if ((renderer.info.programs?.length ?? 0) > had) await calm();
+  }
+  // and drawn once out of sight, both ways it's ever drawn: a graphics card leaves the last of
+  // its work to the first frame, which would otherwise be the one that scrolls into view
+  await calm();
+  if (!gone) {
+    step(0);
+    draw();
+    camera.layers.set(0);
+    camera.layers.enable(MOVING);
+    renderer.render(scene, camera);
+    stale = true;
+  }
   ro.observe(stage);
   window.addEventListener("resize", onResize);
   const lost = (e: Event) => e.preventDefault();
@@ -919,6 +950,24 @@ export async function createHouse(stage: HTMLElement, opts: Opts): Promise<Engin
 }
 
 // ── pictures ────────────────────────────────────────────────────────────────
+/** a big picture, or a part of one [x, y, w, h], decoded off the main thread: an <img> is
+    decoded again on its way to the graphics card, and the page stands still meanwhile */
+async function loadPicture(src: string, part?: [number, number, number, number]): Promise<HTMLCanvasElement | null> {
+  try {
+    const res = await fetch(src);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const bitmap = await (part ? createImageBitmap(blob, ...part) : createImageBitmap(blob));
+    const cv = document.createElement("canvas");
+    cv.width = bitmap.width;
+    cv.height = bitmap.height;
+    cv.getContext("2d")!.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return cv;
+  } catch {
+    return null;
+  }
+}
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   const img = new Image();
   img.decoding = "async";

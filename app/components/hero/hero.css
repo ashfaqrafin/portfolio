@@ -230,6 +230,7 @@
   pointer-events: none;
   border: 1.6px solid var(--ink);
   filter: url(#rough-s);
+  will-change: transform;
 }
 .hero-canvas {
   position: absolute;
@@ -249,6 +250,7 @@
   height: 100%;
   z-index: 3;
   pointer-events: none;
+  will-change: transform;
 }
 .hero-thread path {
   stroke: var(--thread);
@@ -328,6 +330,8 @@
   top: 12%;
   width: 25%;
   z-index: 4;
+  /* its letters change frame by frame: only the note is painted again, not the page */
+  will-change: transform;
 }
 .qbox {
   position: relative;
@@ -347,6 +351,8 @@
   pointer-events: none;
   border-radius: 3px;
   filter: url(#rough-s);
+  /* its own layer: the turbulence is worked out once, not again for every letter */
+  will-change: transform;
 }
 .qtext {
   display: none;
@@ -622,6 +628,7 @@
   background: var(--burgundy);
   transform: scaleX(0);
   transform-origin: 0 50%;
+  will-change: transform;
 }
 .hero-dot {
   position: absolute;

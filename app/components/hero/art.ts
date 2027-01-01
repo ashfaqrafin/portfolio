@@ -92,10 +92,3 @@ export function applyPose(a: ArtObj, pose: Float32Array, count: number) {
     a.sa[i] = pose[o + 4];
   }
 }
-
-export function resetPose(a: ArtObj) {
-  for (let i = 0; i < a.xf.length; i++) {
-    a.xf[i].set(0, 0, 0, 1);
-    a.sa[i] = 1;
-  }
-}

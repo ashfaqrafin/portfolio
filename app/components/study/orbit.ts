@@ -500,6 +500,7 @@ const plane = (frag: string, uniforms: Record<string, THREE.IUniform>) => {
 
 export function createOrbit(stage: HTMLElement, { marks, avatar, still, onFrame }: Opts): Orbit {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: "high-performance" });
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking stalls the page while they compile
   renderer.setClearColor(0x000000, 0);
   const canvas = renderer.domElement;
   canvas.className = "ed-gl";

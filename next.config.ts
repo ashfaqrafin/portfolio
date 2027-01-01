@@ -40,7 +40,14 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // the drawings, the film and its sound: kept for a day, then shown from the cache while
+    // a newer one is fetched. (Unnamed, they're asked about again on every visit.)
+    const art = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/:dir(hero|intro|contact|education|worldview|making|cursors|projects)/:file(.+\\.(?:webp|svg|mp4|m4a))", headers: art },
+      { source: "/:file(desk-.+\\.webp)", headers: art },
+    ];
   },
 };
 

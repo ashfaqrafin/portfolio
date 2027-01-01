@@ -3,10 +3,6 @@
 
 const MORE_LINE = /^[ \t]*<!--\s*more\s*-->[ \t]*$/im;
 
-export function hasMoreMarker(body: string) {
-  return MORE_LINE.test(body);
-}
-
 /** the body with the marker removed, for the full page */
 export function fullBody(body: string) {
   return body.replace(MORE_LINE, "").replace(/\n{3,}/g, "\n\n").trim();

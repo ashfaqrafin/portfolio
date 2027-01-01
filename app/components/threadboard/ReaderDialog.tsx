@@ -128,6 +128,13 @@ export default function ReaderDialog({ article, children, isWhole, relations, fu
     };
   }, [article.slug, fullHref]);
 
+  // the whole article is the likely next step: have its page here before it's asked for
+  useEffect(() => {
+    const link = Object.assign(document.createElement("link"), { rel: "prefetch", href: fullHref });
+    document.head.append(link);
+    return () => link.remove();
+  }, [fullHref]);
+
   const onBackdrop = (e: MouseEvent) => {
     if (e.target === e.currentTarget) onClose();
   };

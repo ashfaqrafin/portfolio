@@ -140,6 +140,7 @@ export async function createEngine(
   } catch {
     throw new Error("WebGL unavailable");
   }
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking stalls the page while they compile
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setClearColor(new THREE.Color(PALETTE.paper), 1);
 

@@ -6,7 +6,7 @@
    every resize. A WebP rendered once by the same browser engine decodes off the
    main thread and just scales. On the way, pencil.mjs redraws the clean vector
    lines by hand: grain, pressure, a loose second pass and hatching. Re-run after
-   editing any SVG in public/hero/:
+   editing any SVG in design/hero/ (kept out of public/, not deployed):
 
      npm run hero:art            (needs Chromium; CHROMIUM_PATH to override)
 
@@ -25,6 +25,7 @@ import { pageShade } from "./page-shade.mjs";
 import { pencil } from "./pencil.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const SRC = path.join(ROOT, "design/hero");
 const DIR = path.join(ROOT, "public/hero");
 const HERO_ART_PX = 1300; // keep in step with HERO_ART_PX in app/components/hero/config.ts
 const HERO_ART_XL_PX = 1800; // and HERO_ART_XL_PX
@@ -47,7 +48,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
   const page = await browser.newPage();
   for (const name of ART) {
-    const svg = readFileSync(path.join(DIR, `${name}.svg`), "utf8");
+    const svg = readFileSync(path.join(SRC, `${name}.svg`), "utf8");
     const vb = /viewBox="\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*"/.exec(svg);
     if (!vb) throw new Error(`${name}.svg has no viewBox`);
     const [vw, vh] = [Number(vb[1]), Number(vb[2])];
