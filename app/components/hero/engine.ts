@@ -7,6 +7,7 @@ import {
   uni,
   type ArtObj,
 } from "./art";
+import { along, createBackdrop } from "./backdrop";
 import { clock } from "./clock";
 import {
   ART_URLS,
@@ -27,6 +28,7 @@ import { computeLayout, type Layout } from "./stage-layout";
 import { QuoteController } from "./quote";
 import { loadArt, randomOpaque, rasterize, type ArtSource, type Raster } from "./raster";
 import { RibbonBatch } from "./ribbons";
+import { SHEET } from "./rooms";
 import { BG_FRAG, BG_VERT } from "./shaders";
 import { buildShardMesh, poseShards, POSE_STRIDE, type ShardMesh } from "./shards";
 import {
@@ -62,6 +64,7 @@ interface ShardLayer {
 
 interface Built {
   scene: THREE.Scene;
+  bg: THREE.Mesh;
   bgMat: THREE.ShaderMaterial;
   textures: THREE.Texture[];
   planes: ArtObj[];
@@ -96,6 +99,7 @@ export async function createEngine(
     if (debug) console.info(`[hero] ${m} @${Math.round(performance.now() - t00)}ms`);
   };
 
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const q = <T extends Element = HTMLElement>(name: string) =>
     root.querySelector<T>(`[data-hero="${name}"]`);
   const stage = q("stage")!;
@@ -118,6 +122,12 @@ export async function createEngine(
   const urls = [...ART_URLS.avatars, ART_URLS.suit, ART_URLS.patterns];
   const loading = Promise.all(urls.map(loadArt));
   loading.catch(() => {}); // abandoned if WebGL is unavailable below
+  // the rooms' furniture isn't waited for: it's painted in when it comes
+  const furniture = fetch(SHEET.url).then(async (res) => {
+    if (!res.ok) throw new Error(`${SHEET.url}: HTTP ${res.status}`);
+    return createImageBitmap(await res.blob(), { premultiplyAlpha: "premultiply" });
+  });
+  furniture.catch(() => {});
 
   // ── renderer ────────────────────────────────────────────────────────────────────────────
   let renderer: THREE.WebGLRenderer;
@@ -162,6 +172,14 @@ export async function createEngine(
   mount.appendChild(canvas);
 
   const camera = new THREE.OrthographicCamera(0, 1, 0, 1, -10, 10);
+  renderer.autoClear = false;
+  const backdrop = createBackdrop(renderer, furniture, () => {
+    dirty = true;
+  });
+  // drawn by the processor, for want of a graphics card: the rooms are made easy from the start
+  const gl = renderer.getContext();
+  const software = /swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)));
+  if (software) backdrop.ease("none");
 
   const mobileMQ = window.matchMedia(MOBILE_QUERY);
   let L: Layout = computeLayout(
@@ -172,6 +190,15 @@ export async function createEngine(
   );
   let built: Built | null = null;
   let liveFloat = 0;
+  /** seconds of the rooms' own time (lamps, needles, the cat's tail), which doesn't run backwards with the stage's */
+  let live = 0;
+  /** where the eye is, following the pointer, and where it's going */
+  const eye = { x: 0, y: 0 };
+  const look = { x: 0, y: 0 };
+  /** the rooms being drawn in, once, when the hero first comes up */
+  let drawn = reduced || software ? 1 : 0;
+  /** how many more frames have come late than in time, lately */
+  let late = 0;
   let liveSuit: SuitPose = displayPose(L, 0);
 
   const makeTexture = (r: Raster) => {
@@ -355,8 +382,12 @@ export async function createEngine(
     });
 
     dbg("scene built");
+    backdrop.resize(L);
+    // the rooms are the background now; the bare paper is only for the moment before they're drawn
+    bg.visible = false;
     built = {
       scene,
+      bg,
       bgMat,
       textures,
       planes,
@@ -514,6 +545,8 @@ export async function createEngine(
     b.back.commit();
     b.mid.commit();
     b.front.commit();
+    renderer.clear();
+    backdrop.render(along(k, u), live, eye, drawn);
     renderer.render(b.scene, camera);
   }
 
@@ -593,7 +626,6 @@ export async function createEngine(
   }
 
   // ── controls and clock ──────────────────────────────────────────────────
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let t = reduced ? 3 * P : 0;
   let playing = !reduced;
   let tween: { target: number; resume: boolean } | null = null;
@@ -657,10 +689,22 @@ export async function createEngine(
     }
   };
   window.addEventListener("keydown", onKey);
+  // the eye follows a mouse across the stage (a finger is for scrolling)
+  const onLook = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || reduced) return;
+    const b = stage.getBoundingClientRect();
+    look.x = Math.min(1, Math.max(-1, ((e.clientX - b.left) / b.width) * 2 - 1));
+    look.y = Math.min(1, Math.max(-1, 1 - ((e.clientY - b.top) / b.height) * 2));
+  };
+  const onAway = () => void (look.x = look.y = 0);
+  stage.addEventListener("pointermove", onLook);
+  stage.addEventListener("pointerleave", onAway);
 
   function frame(now: number) {
     raf = 0;
     if (!visible) return;
+    // a second or so of frames coming late, and the rooms are made easier to draw, for good
+    if (!software && late <= 24 && (late = now - last > 40 ? late + 1 : Math.max(0, late - 2)) > 24) backdrop.ease("card");
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
 
@@ -683,6 +727,19 @@ export async function createEngine(
     if (!tween) {
       if (t >= LEN) t -= LEN;
       else if (t < 0) t += LEN;
+    }
+
+    // the rooms have a life of their own, unless the hero is stopped
+    if (drawn < 1 && backdrop.ready) {
+      drawn = Math.min(1, drawn + dt / 1.9);
+      dirty = true;
+    }
+    if (!reduced && (playing || tween)) live += dt;
+    const near = 1 - Math.exp(-dt * 4);
+    if (Math.abs(look.x - eye.x) + Math.abs(look.y - eye.y) > 0.002) {
+      eye.x += (look.x - eye.x) * near;
+      eye.y += (look.y - eye.y) * near;
+      dirty = true;
     }
 
     if (dirty) {
@@ -751,7 +808,7 @@ export async function createEngine(
   // compile every shader in parallel, off the main thread (KHR_parallel_shader_compile),
   // before the first frame; otherwise that frame blocks the page for ~0.4 s
   const first = built as Built | null; // assigned inside rebuild(): TS can't see it
-  if (first) await renderer.compileAsync(first.scene, camera);
+  if (first) await Promise.all([renderer.compileAsync(first.scene, camera), backdrop.compile()]);
   dbg("shaders compiled");
   renderFrame(t);
   dbg("first frame");
@@ -767,6 +824,7 @@ export async function createEngine(
         tween = null;
         setPlaying(false);
         t = v;
+        drawn = 1;
         renderFrame(t);
         syncDom(t);
       },
@@ -798,6 +856,8 @@ export async function createEngine(
       ro.disconnect();
       mobileMQ.removeEventListener("change", onMQ);
       window.removeEventListener("keydown", onKey);
+      stage.removeEventListener("pointermove", onLook);
+      stage.removeEventListener("pointerleave", onAway);
       prevBtn?.removeEventListener("click", onPrev);
       nextBtn?.removeEventListener("click", onNext);
       playBtn?.removeEventListener("click", onPlay);
@@ -806,6 +866,7 @@ export async function createEngine(
       canvas.removeEventListener("webglcontextrestored", onRestored);
       if (built) disposeBuilt(built);
       built = null;
+      backdrop.dispose();
       renderer.dispose();
       closeImages();
       canvas.remove();

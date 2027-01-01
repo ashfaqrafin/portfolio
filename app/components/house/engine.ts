@@ -405,7 +405,7 @@ export async function createHouse(stage: HTMLElement, opts: Opts): Promise<Engin
   moving(me);
   me.visible = false;
   scene.add(me);
-  const { w: AW, h: AH } = { w: 1600, h: 947 };
+  const [AW, AH] = FRAMES.size;
   const snip = FRAMES.sets.shears as { scale: number; frames: number[][] };
   let pose = -1;
   const strike = (i: number) => {

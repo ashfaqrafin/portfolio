@@ -54,7 +54,7 @@ const MOTION = [
 
 const BUILT = [
   ["Framework", "Next.js 16 (App Router, Cache Components) and React 19, with its view transitions"],
-  ["Drawing", "Canvas for the intro, the film and the red; three.js for the hero and the orbit; SVG for the rest"],
+  ["Drawing", "Canvas for the intro, the film and the red; three.js for the hero, the house and the orbit; SVG for the rest"],
   ["Styling", "Plain CSS, no kit; Tailwind for the page's bones"],
   ["Words", "Markdown files, and Postgres on the live site"],
   ["Images", "sharp, for every drawing and photograph"],
@@ -137,8 +137,8 @@ export default function MakingPage() {
           <figure className="mk-fig">
             <Print src="/making/frames.webp" w={1400} h={933} alt="A sheet of drawings of me in a pale shirt and wide burgundy trousers: walking away, walking back, turning, shrugging, holding up tailor's shears, and two close-ups, one smiling and one with a finger raised." />
             <figcaption>
-              <strong>The intro.</strong> Its walk is cut from this sheet: each frame cut out, keyed off its white ground, its legs let down to match the
-              others and packed into one image (<code>npm run intro:art</code>). The road, the four lanes, the signpost and the drop of watercolour are
+              <strong>The intro.</strong> Its walk is cut from this sheet: each frame cut out, keyed off its white ground, the ones drawn without feet
+              stood on whole legs, and packed into one image (<code>npm run intro:art</code>). The road, the four lanes, the signpost and the drop of watercolour are
               drawn in code, in ink that boils the way hand-drawn animation does.
             </figcaption>
           </figure>
@@ -151,7 +151,8 @@ export default function MakingPage() {
             </div>
             <figcaption>
               <strong>The hero.</strong> Four drawings, one for each lane, and a three.js scene that tears each one into the next: shards, rows of thread and
-              yarn, in a WebGL shader. Its whole timeline is a function of one number, so it can be paused, stepped and scrubbed.
+              yarn, in a WebGL shader, while four quiet rooms glide by behind them, their
+              furniture drawn in pen and watercolour by a script with an unsteady hand (<code>npm run hero:rooms</code>). Its whole timeline is a function of one number, so it can be paused, stepped and scrubbed.
             </figcaption>
           </figure>
 

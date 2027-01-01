@@ -3,8 +3,8 @@
    the stray marks are the page's), and a little story plays out on it in the
    site's burgundy ink:
 
-   - a road comes up the page and forks into four lanes, unrolled to the
-     horizon like bolts of cloth, a running stitch down each; a signpost drops
+   - a road comes up the page and forks into four lanes, unrolled like bolts
+     of cloth, each bending away over the hills, a running stitch down it; a signpost drops
      in at the fork and its boards swing round on their nails to point down
      them: Tailoring, Distributed systems, Economics, Linux; and "Pick a
      lane." is written where the hero's headline will be;
@@ -13,8 +13,8 @@
      up); turn round again and take out the shears: two snips, and the lanes
      are cut loose, their ends curling and a few threads falling ("or don't."
      is scribbled after the headline as they go);
-   - the lanes swing together into one striped road, every board spinning round
-     to point up it; a needle runs up it, sewing the stripes into one;
+   - the lanes swing together into one striped road, every board swinging round
+     to the same side; a needle runs up it, sewing the stripes into one;
    - and I walk off up it, getting smaller, as the view eases in after me and
      the drawing fades, and the site comes up on the same paper, its headline
      where this one was.
@@ -69,24 +69,24 @@ const BEATS = {
   head: [0.35, 1.4],
   appear: [0.15, 0.55],
   // I look the signs over, then
-  walkUp: [2.1, 3.35], // up the Tailoring lane
-  shrug: [3.45, 4.2],
-  turnFront: [4.2, 4.6],
-  walkBack: [4.6, 5.6],
-  idea: [5.7, 6.95], // the panel: a grin, then a finger up
-  turnBack: [6.95, 7.35],
-  shears: [7.35, 8.4], // two snips
+  walkUp: [1.9, 3.15], // up the Tailoring lane
+  shrug: [3.2, 3.95],
+  turnFront: [3.95, 4.35],
+  walkBack: [4.35, 5.35],
+  idea: [5.4, 6.6], // the panel: a grin, then a finger up
+  turnBack: [6.6, 7.0],
+  shears: [7.0, 8.05], // two snips
   snips: [0.45, 0.77], // (into the shears beat)
-  aside: [7.7, 8.3], // "or don't."
-  underline: [8.3, 8.55],
-  merge: [8.45, 9.35], // the lanes swing together
-  needle: [9.2, 10.05], // and are sewn into one
-  walkOff: [9.95, 11.8],
-  drop: [10.7, 11.05], // a drop of burgundy watercolour falls where the road goes off
-  reveal: 11.05, // and blooms out across the paper, the site coming up under its spreading edge
-  bloom: [11.05, 12.85],
-  dry: [12.55, 13.15], // the wash dries away
-  done: 13.15, // the site is all there: the hero's own headline takes over from this one, which goes
+  aside: [7.35, 7.95], // "or don't."
+  underline: [7.95, 8.2],
+  merge: [8.05, 9.0], // the lanes swing together
+  needle: [8.8, 9.6], // and are sewn into one
+  walkOff: [9.45, 11.2],
+  drop: [10.1, 10.45], // a drop of burgundy watercolour falls where the road goes off
+  reveal: 10.45, // and blooms out across the paper, the site coming up under its spreading edge
+  bloom: [10.45, 12.05],
+  dry: [11.8, 12.35], // the wash dries away
+  done: 12.35, // the site is all there: the hero's own headline takes over from this one, which goes
   end: 0.7, // once over (or skipped), how long it holds while it fades out, then stops
 };
 
@@ -116,7 +116,7 @@ const LAND: Scene = {
   fork: 690,
   trunk: [70, 0.35],
   far: [260, 630, 970, 1340],
-  farHalf: 4,
+  farHalf: 3,
   start: [800, 812],
   figure: 250,
   post: [1000, 840, 425],
@@ -130,7 +130,7 @@ const PORT: Scene = {
   fork: 1130,
   trunk: [70, 0.35],
   far: [70, 330, 570, 830],
-  farHalf: 4,
+  farHalf: 3,
   start: [450, 1360],
   figure: 270,
   post: [700, 1450, 960],
@@ -171,7 +171,7 @@ export function crossroads(C: IntroConfig) {
   }
   const B = C.beats;
   const started = new WeakSet<HTMLCanvasElement>();
-  const INK = "#4a0c18", THREAD = "#8c2f43", PAPER = "#f8f3ea";
+  const INK = "#4a0c18", THREAD = "#8c2f43", PAPER = "#f8f3ea", CLOTH = "#f1e7d6";
 
   /** 0..1 through a beat */
   const through = (t: number, [a, b]: number[]) => Math.min(1, Math.max(0, (t - a) / (b - a)));
@@ -298,31 +298,48 @@ export function crossroads(C: IntroConfig) {
       for (let i = 0; i < n; i++) p.push(cx + Math.cos((i / n) * 6.2832) * rx, cy + Math.sin((i / n) * 6.2832) * ry);
       poly(p, true, id, amp);
     };
-    /** pencil hatching over whatever is clipped: diagonal strokes, a few px apart */
-    const hatch = (x0: number, y0: number, x1: number, y1: number, gap: number, c: string, a: number, w: number) => {
+    /* pencil hatching: diagonal strokes a few px apart, printed once on a tile
+       that the path is then filled with (ruled stroke by stroke, every frame,
+       it took longer than all the rest of the story put together) */
+    const tiles = new Map<string, CanvasPattern | null>();
+    const hatch = (gap: number, c: string, a: number, w: number) => {
+      const key = [gap, c, w, dpr].join();
+      if (!tiles.has(key)) {
+        const px = Math.max(3, Math.round(gap * dpr)), n = 8, tile = document.createElement("canvas");
+        tile.width = tile.height = px * n;
+        const g = tile.getContext("2d");
+        if (g) {
+          g.strokeStyle = c;
+          g.lineWidth = w * dpr;
+          for (let k = -n; k <= n * 2; k++) {
+            g.moveTo((k - 1) * px, px * (n + 1));
+            g.lineTo((k + n + 1) * px, -px);
+          }
+          g.stroke();
+        }
+        const made = ctx.createPattern(tile, "repeat");
+        made?.setTransform(new DOMMatrix().scale(1 / dpr));
+        tiles.set(key, made);
+      }
+      const p = tiles.get(key);
+      if (!p) return;
       ctx.save();
       ctx.globalAlpha *= a;
-      ctx.strokeStyle = c;
-      ctx.lineWidth = w;
-      ctx.beginPath();
-      for (let s = x0 - (y1 - y0); s < x1; s += gap) {
-        ctx.moveTo(s, y1);
-        ctx.lineTo(s + (y1 - y0), y0);
-      }
-      ctx.stroke();
+      ctx.fillStyle = p;
+      ctx.fill();
       ctx.restore();
     };
     const lw = (w: number) => w * Math.max(0.8, U);
 
     // ── the scene ─────────────────────────────────────────────────────────
-    /** a lane's edges (screen px): base left, base right, far right, far left; m: how far it has swung in with the others */
-    const lane = (i: number, m: number) => {
-      const half = S.trunk[0] / 4;
-      const bx = S.start[0] + (i - 1.5) * half * 2;
+    /** a lane at height y (board units): its middle and its half-width; m: how far it has swung in with the others.
+        It leaves the fork with the road, bends away to its own side, and goes over the hills where it meets them */
+    const top = (i: number, m: number) => S.horizon - lerp(crest((S.far[i] - S.start[0]) / S.w), 0, m);
+    const lane = (i: number, m: number, y: number) => {
+      const half = S.trunk[0] / 4, v = Math.min(1, Math.max(0, (S.fork - y) / (S.fork - top(i, m))));
       // together, they narrow to the road's vanishing point
-      const fh = lerp(S.farHalf, 1.1, m);
-      const fx = lerp(S.far[i], S.start[0] + (i - 1.5) * fh * 2, m);
-      return [X(bx - half), Y(S.fork), X(bx + half), Y(S.fork), X(fx + fh), Y(S.horizon), X(fx - fh), Y(S.horizon)];
+      const fh = lerp(S.farHalf, 1.1, m), fx = lerp(S.far[i], S.start[0] + (i - 1.5) * fh * 2, m);
+      return [lerp(S.start[0] + (i - 1.5) * half * 2, fx, Math.pow(v, lerp(1.55, 1, m))), lerp(half, fh, v)];
     };
     const trunkHalf = (y: number) => S.trunk[0] + Math.max(0, y - S.fork) * S.trunk[1];
     /** where my feet are (board units), at depth z (1 where I start), up lane i (or the trunk and the road beyond it, i < 0) */
@@ -331,8 +348,7 @@ export function crossroads(C: IntroConfig) {
       const bx = S.start[0] + (i - 1.5) * (S.trunk[0] / 2);
       if (i < 0) return [S.start[0], y];
       if (y >= S.fork) return [lerp(S.start[0], bx, Math.min(1, (S.start[1] - y) / (S.start[1] - S.fork))), y];
-      const fx = lerp(S.far[i], S.start[0] + (i - 1.5) * lerp(S.farHalf, 1.1, m) * 2, m);
-      return [fx + ((bx - fx) * (y - S.horizon)) / (S.fork - S.horizon), y];
+      return [lane(i, m, y)[0], y];
     };
     const snips = B.snips.map((d) => B.shears[0] + d);
 
@@ -354,16 +370,21 @@ export function crossroads(C: IntroConfig) {
       if (h.bump && Math.abs(x - h.bump[0]) < h.bump[1]) y += (h.bump[2] * (1 + Math.cos((Math.PI * (x - h.bump[0])) / h.bump[1]))) / 2;
       return y;
     };
+    /** the line of the near hills, where the lanes go over */
+    const crest = (x: number) => Math.max(rise(NEAR[0], x), rise(NEAR[1], x));
     const HX = (x: number) => X(S.start[0] + x * S.w), HY = (y: number) => Y(S.horizon - y);
-    /** a hill's ridge, in pencil, fading in from one foot and out to the other */
+    /** a hill's ridge, in pencil, fading in from one foot and out to the other: one line, so it has no joins */
     const ridge = (h: Hill, id: number) => {
       const n = 40, x0 = h.c - h.half - (h.bump && h.bump[0] < h.c ? h.bump[1] : 0), x1 = h.c + h.half + (h.bump && h.bump[0] > h.c ? h.bump[1] : 0);
-      for (let i = 0; i < n; i++) {
-        const u0 = i / n, u1 = (i + 1) / n, xa = lerp(x0, x1, u0), xb = lerp(x0, x1, u1);
-        ctx.globalAlpha = h.a * Math.min(1, ((u0 + u1) / 2) * 4, (1 - (u0 + u1) / 2) * 4);
-        poly([HX(xa), HY(rise(h, xa)), HX(xb), HY(rise(h, xb))], false, id + i, 0.5);
-        ink(lw(1.3));
-      }
+      const pts: number[] = [];
+      for (let i = 0; i <= n; i++) pts.push(HX(lerp(x0, x1, i / n)), HY(rise(h, lerp(x0, x1, i / n))));
+      const g = ctx.createLinearGradient(HX(x0), 0, HX(x1), 0);
+      for (const [u, a] of [[0, 0], [0.25, h.a], [0.75, h.a], [1, 0]]) g.addColorStop(u, `rgba(74, 12, 24, ${a})`);
+      ctx.globalAlpha = 1;
+      curve(pts, id, 0.5);
+      ctx.lineWidth = lw(1.3);
+      ctx.strokeStyle = g;
+      ctx.stroke();
     };
     const drawHills = (t: number) => {
       const hp = out(through(t, B.hills));
@@ -378,7 +399,7 @@ export function crossroads(C: IntroConfig) {
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(HX(-0.6), HY(0));
-      for (let x = -0.6; x <= 0.6; x += 0.01) ctx.lineTo(HX(x), HY(Math.max(rise(NEAR[0], x), rise(NEAR[1], x))));
+      for (let x = -0.6; x <= 0.6; x += 0.01) ctx.lineTo(HX(x), HY(crest(x)));
       ctx.lineTo(HX(0.6), -H);
       ctx.lineTo(HX(-0.6), -H);
       ctx.closePath();
@@ -399,13 +420,13 @@ export function crossroads(C: IntroConfig) {
       });
       // a few small trees on the ridges: a stem, and a scribbled crown
       TREES.forEach((x, k) => {
-        const g = HY(Math.max(rise(NEAR[0], x), rise(NEAR[1], x))), s = (k % 2 ? 1 : 0.8) * U;
+        const g = HY(crest(x)), s = (k % 2 ? 1 : 0.8) * U;
         ctx.globalAlpha = 0.5;
         poly([HX(x), g + 1, HX(x), g - 7 * s], false, 530 + k * 5, 0.3);
         ink(lw(1));
         const crown: number[] = [];
         for (let i = 0; i <= 14; i++) {
-          const a = (i / 14) * 6.2832 * 1.15, r = (5 + Math.sin(i * 2.3) * 1.2) * s;
+          const a = (i / 14) * 6.2832 * 1.08, r = (5 + Math.sin(i * 2.3) * 0.5) * s;
           crown.push(HX(x) + Math.cos(a) * r, g - 12 * s + Math.sin(a) * r * 0.9);
         }
         curve(crown, 540 + k * 20, 0.5);
@@ -424,13 +445,13 @@ export function crossroads(C: IntroConfig) {
       const tp = out(through(t, B.trunk));
       const ty = lerp(H, Y(S.fork), tp);
       const yb = (H - oy) / U;
-      ctx.save();
-      poly([X(S.start[0] - trunkHalf(yb)), H, X(S.start[0] - S.trunk[0]), Y(S.fork), X(S.start[0] + S.trunk[0]), Y(S.fork), X(S.start[0] + trunkHalf(yb)), H], true, 9, 0);
-      ctx.clip();
-      ctx.fillStyle = "rgba(140, 47, 67, 0.05)";
-      ctx.fillRect(0, ty, W, H - ty);
-      hatch(X(S.start[0] - trunkHalf(yb)), ty, X(S.start[0] + trunkHalf(yb)), H, 7 * Math.max(0.8, U), THREAD, 0.12, 1);
-      ctx.restore();
+      const wide = lerp(trunkHalf(yb), S.trunk[0], tp);
+      poly([X(S.start[0] - trunkHalf(yb)), H, X(S.start[0] - wide), ty, X(S.start[0] + wide), ty, X(S.start[0] + trunkHalf(yb)), H], true, 9, 0);
+      fill(CLOTH);
+      ctx.globalAlpha = 0.05;
+      fill(THREAD);
+      ctx.globalAlpha = 1;
+      hatch(7 * Math.max(0.8, U), THREAD, 0.1, 1);
       for (const sgn of [-1, 1]) {
         poly([X(S.start[0] + sgn * trunkHalf(yb)), H, lerp(X(S.start[0] + sgn * trunkHalf(yb)), X(S.start[0] + sgn * S.trunk[0]), tp), ty], false, 20 + sgn, amp);
         ink(lw(2));
@@ -444,35 +465,38 @@ export function crossroads(C: IntroConfig) {
       C.lanes.forEach(([, col], i) => {
         const lp = out(through(t, [B.lanes[0] + i * B.lanes[2], B.lanes[0] + B.lanes[1] + i * B.lanes[2]]));
         if (lp <= 0) return;
-        const e = lane(i, m);
         // a snipped lane's cut end, lifting and curling as it comes loose
         const cutAt = snips[i < 2 ? 0 : 1];
-        const lift = t >= cutAt ? Math.sin(Math.min(1, (t - cutAt) / 0.6) * Math.PI) * 9 * U * (1 - m * 0.6) : 0;
-        const base = Y(S.fork) - lift;
-        const reach = lerp(base, Y(S.horizon), lp);
-        const at = (a: number, b: number, y: number) => lerp(e[a], e[b], (Y(S.fork) - y) / (Y(S.fork) - Y(S.horizon)));
-        ctx.save();
-        poly([at(0, 6, base), base, at(2, 4, base), base, e[4], e[5], e[6], e[7]], true, 40 + i * 8, 0);
-        ctx.clip();
+        const lift = t >= cutAt ? Math.sin(Math.min(1, (t - cutAt) / 0.6) * Math.PI) * 9 * (1 - m * 0.6) : 0;
+        const from = S.fork - lift, to = lerp(from, top(i, m), lp), base = Y(from), reach = Y(to);
+        const left: number[] = [], right: number[] = [], mid: number[] = [], N = 14;
+        for (let k = 0; k <= N; k++) {
+          const y = lerp(from, to, k / N), [x, half] = lane(i, m, y);
+          left.push(X(x - half), Y(y));
+          right.push(X(x + half), Y(y));
+          mid.push(X(x), Y(y));
+        }
+        // the cloth hides the desk under it
         ctx.beginPath();
-        ctx.rect(0, reach, W, base - reach + 1);
-        ctx.clip();
-        ctx.globalAlpha = 0.09;
+        for (let k = 0; k <= N; k++) ctx.lineTo(left[2 * k], left[2 * k + 1]);
+        for (let k = N; k >= 0; k--) ctx.lineTo(right[2 * k], right[2 * k + 1]);
+        ctx.closePath();
+        fill(CLOTH);
+        ctx.globalAlpha = 0.17;
         fill(col);
         ctx.globalAlpha = 1;
-        hatch(Math.min(e[0], e[6]) - 4, reach, Math.max(e[2], e[4]) + 4, base, 6 * Math.max(0.8, U), col, 0.3, 1);
-        ctx.restore();
-        for (const [a, b] of [[0, 6], [2, 4]]) {
-          poly([at(a, b, base), base, at(a, b, reach), reach], false, 60 + i * 4 + a, amp * 0.5);
-          ink(lw(1.6));
-        }
+        hatch(6 * Math.max(0.8, U), col, 0.24, 1);
+        curve(left, 60 + i * 40, amp * 0.35);
+        ink(lw(1.6));
+        curve(right, 75 + i * 40, amp * 0.35);
+        ink(lw(1.6));
         ctx.setLineDash([7 * U, 6 * U]);
-        poly([(at(0, 6, base) + at(2, 4, base)) / 2, base, (at(0, 6, reach) + at(2, 4, reach)) / 2, reach], false, 80 + i, 0);
-        ink(lw(1.6), col);
+        curve(mid, 90 + i * 40, 0);
+        ink(lw(1.5), col);
         ctx.setLineDash([]);
         // the bolt, still rolling up towards the horizon
         if (lp < 1) {
-          const l = at(0, 6, reach), r = at(2, 4, reach), rr = Math.max(1.5, (r - l) * 0.28);
+          const l = left[2 * N], r = right[2 * N], rr = Math.max(1.5, (r - l) * 0.28);
           ctx.globalAlpha = Math.min(1, (1 - lp) * 6);
           ellipse((l + r) / 2, reach - rr * 0.4, (r - l) / 2 + 1, rr, 90 + i * 20, 0.6);
           fill(PAPER);
@@ -484,7 +508,7 @@ export function crossroads(C: IntroConfig) {
         if (t >= cutAt) {
           // the cut: a jagged edge where it left the trunk
           const zz: number[] = [];
-          const l = at(0, 6, base), r = at(2, 4, base);
+          const l = left[0], r = right[0];
           for (let k = 0; k <= 6; k++) zz.push(lerp(l, r, k / 6), base - 2 * U - (k % 2) * 4 * U);
           poly(zz, false, 100 + i, 0.5);
           ink(lw(1.6));
@@ -523,18 +547,17 @@ export function crossroads(C: IntroConfig) {
       // the needle, sewing the stripes into one road: a lacing of straight stitches up it, criss-crossing
       const nq = ease(through(t, B.needle));
       if (nq > 0) {
-        const L = lane(0, 1), R = lane(3, 1);
-        const F = Y(S.fork), Hz = Y(S.horizon);
+        const F = S.fork, Hz = top(0, 1), HOLES = 15;
         // where the stitches go in: from edge to edge, closer together towards the horizon (narrower, and further)
-        const pos = (k: number) => {
-          const v = 1 - Math.pow(1 - k / 30, 1.7);
-          return v;
+        const pos = (k: number) => 1 - Math.pow(1 - k / HOLES, 1.7);
+        const at = (v: number, side: number) => {
+          const y = lerp(F, Hz, v), [x, half] = lane(side ? 3 : 0, 1, y);
+          return [X(x + (side ? half - 2 : 2 - half)), Y(y)];
         };
-        const at = (v: number, side: number) => [side ? lerp(R[2], R[4], v) - 2 * U : lerp(L[0], L[6], v) + 2 * U, lerp(F, Hz, v)];
         let tip = at(0, 0), from = tip;
         for (const lace of [0, 1]) {
           const pts: number[] = [];
-          for (let k = 0; k <= 30; k++) {
+          for (let k = 0; k <= HOLES; k++) {
             const v = pos(k);
             if (v > nq) {
               // the thread still being drawn through to the next hole
@@ -565,20 +588,6 @@ export function crossroads(C: IntroConfig) {
         }
       }
 
-      /* into the distance: the lanes (and the seam up them) fade out over
-         their last stretch, so they go off into the hills, not up to a line */
-      ctx.save();
-      ctx.globalCompositeOperation = "destination-out";
-      const fy0 = Y(S.horizon) - 1, fy1 = Y(S.horizon) + 48 * U;
-      const fade = ctx.createLinearGradient(0, fy0, 0, fy1);
-      fade.addColorStop(0, "rgba(0, 0, 0, 1)");
-      fade.addColorStop(0.45, "rgba(0, 0, 0, 0.55)");
-      fade.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = fade;
-      ctx.fillRect(-W, fy0, W * 3, fy1 - fy0);
-      ctx.fillStyle = "#000";
-      ctx.fillRect(-W, fy0 - 200 * U, W * 3, 200 * U);
-      ctx.restore();
       drawHills(t);
 
       // the signpost: it drops in, and each board swings round on its nail; at the end they all spin to point up the one road
@@ -591,15 +600,13 @@ export function crossroads(C: IntroConfig) {
         poly([X(px - 5), Y(foot), X(px - 5), Y(topY), X(px + 5), Y(topY), X(px + 5), Y(foot)], true, 160, U * 0.8);
         fill("#f1e3cd");
         ink(lw(1.8));
-        ctx.save();
-        ctx.clip();
-        hatch(X(px - 6), Y(topY), X(px + 6), Y(foot), 4, INK, 0.25, 0.8);
-        ctx.restore();
+        hatch(4, INK, 0.25, 0.8);
         C.lanes.forEach(([name], i) => {
           const bu = through(t, [B.boards[0] + i * B.boards[2], B.boards[0] + B.boards[1] + i * B.boards[2]]);
           if (bu <= 0) return;
           const by = S.boards[i];
-          const toward = Math.atan2(Y(S.horizon) - Y(by), X(S.start[0]) - X(px));
+          // all to one side, a little up: one under the other, where they can still be read
+          const toward = Math.PI + 0.36;
           const a0 = i < 2 ? Math.PI + 0.08 : -0.08;
           let d = toward - a0;
           d -= Math.round(d / 6.2832) * 6.2832;
@@ -659,7 +666,7 @@ export function crossroads(C: IntroConfig) {
       // the shears: out, up, open, snip, open, snip (on B.snips), held up, and down
       if (t < B.walkOff[0]) return at(1, "shears", sched(t, B.shears[0], [[0, 0.15], [1, 0.16], [2, 0.14], [3, 0.18], [2, 0.14], [3, 0.2], [4, 0.35], [0, 9]]));
       const u = through(t, B.walkOff);
-      return at(lerp(1, 10, u * u * 0.5 + u * 0.5), "walkAway", cycle(t, B.walkOff[0], 7, 0.95), -1);
+      return at(lerp(1, 7, u * u * 0.5 + u * 0.5), "walkAway", cycle(t, B.walkOff[0], 7, 0.95), -1);
     };
     const drawMe = (t: number, q: Pose) => {
       if (!ready || q.alpha <= 0) return;

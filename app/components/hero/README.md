@@ -2,6 +2,8 @@
 
 A four-stage, thread-and-cloth transformation animation. Everything on screen is a **pure function of one number, the time `t`**, so pause, scrub, reverse and click-to-jump need no extra code.
 
+Behind the figure is a street of four rooms, one for each stage (workshop, boutique, den, studio). He stays where he is and the street goes by behind him, so a change of stage is one unbroken move through the walls; the fifth room is the first again, which closes the loop. They're looked at through the stage as through a window: whatever stands at his depth stays put to the pixel, and the pointer moves the eye behind the glass.
+
 Note: the figure layer is rendered with Three.js (WebGL, shader-driven shards, rows and yarn) rather than a 2D canvas. The DOM overlay (captions, quote note, thread-to-head, controls) is plain HTML and CSS.
 
 ## Files
@@ -17,6 +19,9 @@ Note: the figure layer is rendered with Three.js (WebGL, shader-driven shards, r
 | `suit.ts` | Suit display, yaw projection, flight out and in. |
 | `art.ts`, `shaders.ts` | Art meshes and GLSL. |
 | `quote.ts` | Per-character typing and unravel for the note. |
+| `rooms.ts` | What's in each room and where, in metres round the figure. Two or three things in each and no more, none of them behind the note; what there isn't width for is left out. |
+| `rooms.json` | Where each piece of furniture is in `public/hero/rooms.webp`. Written by `npm run hero:rooms`. |
+| `backdrop.ts` | The four rooms side by side, seen through the stage: the drawn pieces stood at their own depths, the painted walls and floors, and how pale it all is (`PALE` everywhere, `HALO` behind him). On a slow machine, or one without a graphics card, they're drawn coarser onto a sheet that's kept, and redrawn only when the view moves (`ease`). |
 | `engine.ts` | Render loop, controls, keyboard, observers, `?hero-debug` hook. |
 | `hero.css` | Design tokens, skins, responsive layout. |
 
@@ -52,3 +57,7 @@ Space toggles play and pause. Left and right arrows tween to the previous or nex
 ## Verifying
 
 Run the dev server and open `/?hero-debug`. This exposes a hook for rendering a frame at an exact `t`. `.preview/run.sh` and `.preview/shot.mjs` use it to capture screenshots at `u = 0.1 … 0.9` for each transition.
+
+## The furniture
+
+`scripts/hero-rooms-art.mjs` draws it, in pen and watercolour, and packs it into `public/hero/rooms.webp` (`npm run hero:rooms`, a few seconds, no browser needed). Each piece is a function in `PIECES`, in metres, standing on (0, 0). Nothing is ruled: `line()` is a pen stroke that wanders, presses and thins out, and is gone over twice; `wash()` is colour laid a little off its outline and darker where it pools; `hatch()` is pencil in the shade. To change a piece, edit its function; to add one, add a function and `put()` it in `rooms.ts`.
