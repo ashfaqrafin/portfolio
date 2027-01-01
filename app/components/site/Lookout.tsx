@@ -107,17 +107,23 @@ export default function Lookout() {
       },
       { threshold: 0.3 },
     );
+    // the rag and the marks move on their own, and a drawing that moves is laid out
+    // and painted again for every frame, wherever on the page the reader is
+    const away = new IntersectionObserver((es) => page.toggleAttribute("data-away", !es[es.length - 1].isIntersecting), { rootMargin: "10% 0px" });
     page.setAttribute("data-live", "");
+    away.observe(page);
     watch.observe(film);
     reveal.observe(page);
     still.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
+      away.disconnect();
       watch.disconnect();
       reveal.disconnect();
       still.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
       page.removeAttribute("data-live");
+      page.removeAttribute("data-away");
     };
   }, []);
 

@@ -407,10 +407,18 @@
   overflow: visible;
   filter: drop-shadow(0 8px 12px rgba(74, 12, 24, 0.18));
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* its own layer: only the rag is painted again as it stirs, not the page */
+  will-change: transform;
 }
 .look-cloth {
   transform-origin: 52px 34px;
   animation: look-stir 3.4s ease-in-out infinite;
+}
+/* off screen they rest (Lookout.tsx) */
+.look-page[data-away] .look-cloth,
+.look-page[data-away] .look-waves,
+.look-page[data-away] .look-dot::after {
+  animation-play-state: paused;
 }
 @keyframes look-stir {
   0%,

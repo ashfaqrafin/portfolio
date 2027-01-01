@@ -1,14 +1,28 @@
 import "server-only";
 import { asc, eq } from "drizzle-orm";
 import { isValidSlug } from "../blog/schema";
-import type { Article, Status, Topic } from "../blog/types";
+import type { Article, ArticleMeta, Status, Topic } from "../blog/types";
 import { getDb } from "../db";
 import { articles, type ArticleRow } from "../db/schema";
 import type { ArticleStore } from "./types";
 
 /* Postgres through Drizzle. Every query is parameterised by the query builder. */
 
-function toArticle(r: ArticleRow): Article {
+/** every column but the text and the references */
+const META = {
+  slug: articles.slug,
+  title: articles.title,
+  excerpt: articles.excerpt,
+  date: articles.date,
+  readMins: articles.readMins,
+  topic: articles.topic,
+  tags: articles.tags,
+  connectsTo: articles.connectsTo,
+  featured: articles.featured,
+  status: articles.status,
+};
+
+function toMeta(r: Pick<ArticleRow, keyof typeof META>): ArticleMeta {
   return {
     slug: r.slug,
     title: r.title,
@@ -20,10 +34,10 @@ function toArticle(r: ArticleRow): Article {
     connectsTo: r.connectsTo ?? [],
     featured: r.featured,
     status: r.status as Status,
-    body: r.body,
-    sources: r.sources ?? [],
   };
 }
+
+const toArticle = (r: ArticleRow): Article => ({ ...toMeta(r), body: r.body, sources: r.sources ?? [] });
 
 /** every column but the key */
 function toRow(a: Article) {
@@ -50,6 +64,14 @@ export const dbStore: ArticleStore = {
       .where(includeDrafts ? undefined : eq(articles.status, "published"))
       .orderBy(asc(articles.date), asc(articles.slug));
     return rows.map(toArticle);
+  },
+  async listMeta({ includeDrafts }) {
+    const rows = await getDb()
+      .select(META)
+      .from(articles)
+      .where(includeDrafts ? undefined : eq(articles.status, "published"))
+      .orderBy(asc(articles.date), asc(articles.slug));
+    return rows.map(toMeta);
   },
   async get(slug, { includeDrafts }) {
     if (!isValidSlug(slug)) return null;

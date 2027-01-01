@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { roomFor } from "@/lib/projects/rooms";
 import { ProjectSheet, type SheetProject } from "../projects/ProjectSheet";
+import { calm } from "../site/calm";
 import type { Engine, ScreenAt } from "./engine";
 import { Homepage } from "./Homepage";
 import "./house.css";
@@ -155,6 +156,7 @@ export default function House({ projects }: { projects: SheetProject[] }) {
     };
 
     const build = async () => {
+      await calm(); // not while the page is being scrolled
       const { createHouse } = await import("./engine");
       if (gone) return;
       const made = await createHouse(stage, {

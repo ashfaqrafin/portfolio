@@ -468,6 +468,7 @@ function along(pts: XY[], u: number): XY {
 export async function createPost(hurry: { on: boolean } = { on: false }): Promise<Post> {
 
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking stalls the page while they compile
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setClearColor(0x000000, 0);
   const canvas = renderer.domElement;

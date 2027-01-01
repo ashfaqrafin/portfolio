@@ -5,7 +5,6 @@ import { formatDate, joinList } from "./format";
 import { buildGraph, newerFirst, REL_LABEL, relationsOf, type Relation } from "./graph";
 import { layoutBoard, type BoardLayout, type PinBox } from "./layout";
 import { offboardOf, splitSheets, type Offboard, type SheetInfo } from "./sheets";
-import { metaOf } from "./meta";
 import { TOPIC_LABEL } from "./topics";
 import type { Article, ArticleMeta, Edge, Topic } from "./types";
 
@@ -58,8 +57,7 @@ async function publishedMeta(): Promise<ArticleMeta[]> {
   "use cache";
   cacheTag(ARTICLES_TAG);
   cacheLife("max");
-  const all = await store.list({ includeDrafts: false });
-  return all.map(metaOf);
+  return store.listMeta({ includeDrafts: false });
 }
 
 function describe(a: ArticleMeta, rels: RelatedRef[]) {
@@ -169,9 +167,8 @@ export async function getPublishedArticle(slug: string): Promise<ArticlePageData
   "use cache";
   cacheTag(ARTICLES_TAG);
   cacheLife("max");
-  const article = await store.get(slug, { includeDrafts: false });
+  const [article, all] = await Promise.all([store.get(slug, { includeDrafts: false }), publishedMeta()]);
   if (!article || article.status !== "published") return null;
-  const all = await publishedMeta();
   const bySlug = new Map(all.map((a) => [a.slug, a]));
   const relations = withRefs(relationsOf(slug, buildGraph(all).edges), bySlug);
   const chrono = [...all].sort((a, b) => -newerFirst(a, b));

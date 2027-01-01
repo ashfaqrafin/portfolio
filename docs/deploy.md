@@ -19,7 +19,7 @@ Then open a pull request into `master` and merge it. Vercel deploys `master` to 
 ## 2. Create the Supabase database
 
 1. Go to [supabase.com](https://supabase.com) and create a **New project**.
-   - **Region:** choose the one closest to where you'll host on Vercel (for example Singapore, `ap-southeast-1`).
+   - **Region:** Singapore, `ap-southeast-1`. The site's functions run there too (`"regions": ["sin1"]` in `vercel.json`), and the two have to be side by side: every query crosses the distance between them, twice. If the database is somewhere else, change `regions` to the [Vercel region](https://vercel.com/docs/regions) nearest to it.
    - **Database password:** save it in your password manager. You'll need it for the connection URLs.
 2. Open the project, then click **Connect** (top bar) and copy two URLs, replacing `[YOUR-PASSWORD]` in each:
 

@@ -47,6 +47,8 @@ export type ThreadBoardProps = {
   onOpen?: (slug: string) => void;
   /** a pin was hovered or focused: a good moment to prefetch it */
   onIntent?: (slug: string) => void;
+  /** the board is on screen, with these pins on it, newest first */
+  onSeen?: (slugs: string[]) => void;
   /** the article currently open in the reader, highlighted on the board */
   openSlug?: string | null;
   hrefFor?: (slug: string) => string;
@@ -78,6 +80,7 @@ export default function ThreadBoard({
   board,
   onOpen,
   onIntent,
+  onSeen,
   openSlug = null,
   hrefFor = (s) => `/blog/${s}`,
   sheetUrl = (n) => `/api/board/${n}`,
@@ -240,6 +243,22 @@ export default function ThreadBoard({
       window.clearTimeout(timer);
     };
   }, [pins.length]);
+
+  // ── on screen: say which pins are (again for each new sheet) ──────────────
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || !onSeen || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((en) => en.isIntersecting)) return;
+        io.disconnect();
+        onSeen(pins.map((p) => p.slug).reverse());
+      },
+      { threshold: 0.1 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [pins, onSeen]);
 
   // ── pan / zoom ────────────────────────────────────────────────────────────
   const unit = () => (worldRef.current ? worldRef.current.offsetWidth / W : 1);

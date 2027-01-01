@@ -42,7 +42,7 @@ Note: the figure layer is rendered with Three.js (WebGL, shader-driven shards, r
 
 ## Swapping artwork
 
-1. Put new SVGs in `public/hero/`. All avatars and the suit share a viewBox of `894 × 1342`, with the head in the same place and solid interior fills.
+1. Put new SVGs in `design/hero/`. All avatars and the suit share a viewBox of `894 × 1342`, with the head in the same place and solid interior fills.
 2. Update `ART_URLS` in `config.ts`. If you change the viewBox, update `ART_W` and `ART_H`.
 3. `patterns.svg` is the stage-1 backdrop and can be roughly square.
 

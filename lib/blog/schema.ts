@@ -70,4 +70,3 @@ export const articleSchema = z.strictObject({
   sources: z.array(sourceSchema).max(SOURCES_MAX, `at most ${SOURCES_MAX} references`).default([]),
 });
 
-export type ArticleInput = z.infer<typeof articleSchema>;

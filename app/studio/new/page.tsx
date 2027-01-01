@@ -2,14 +2,12 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { assetStore } from "@/lib/assets";
 import { isOwner } from "@/lib/auth/guard";
-import { metaOf } from "@/lib/blog/meta";
 import { store } from "@/lib/store";
 import Editor, { type EditorArticle } from "../Editor";
 
 async function NewEditor() {
   if (!(await isOwner())) redirect("/signin?callbackUrl=/studio/new"); // gate 2
-  const [all, assets] = await Promise.all([store.list({ includeDrafts: true }), assetStore.list()]);
-  const others = all.map(metaOf);
+  const [others, assets] = await Promise.all([store.listMeta({ includeDrafts: true }), assetStore.list()]);
   const initial: EditorArticle = {
     slug: "",
     title: "",

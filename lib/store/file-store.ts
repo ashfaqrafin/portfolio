@@ -1,6 +1,7 @@
 import "server-only";
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { metaOf } from "../blog/meta";
 import { isValidSlug } from "../blog/schema";
 import type { Article } from "../blog/types";
 import { parseArticleFile, serializeArticle } from "./markdown-file";
@@ -37,6 +38,9 @@ export const fileStore: ArticleStore = {
   async list({ includeDrafts }) {
     const all = await readAll();
     return all.filter((a) => includeDrafts || a.status === "published").sort(byDate);
+  },
+  async listMeta(opts) {
+    return (await fileStore.list(opts)).map(metaOf);
   },
   async get(slug, { includeDrafts }) {
     if (!isValidSlug(slug)) return null;

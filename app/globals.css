@@ -326,7 +326,7 @@ html {
   }
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 0.5s;
+    animation-duration: 0.28s;
   }
 }
 
@@ -341,11 +341,11 @@ html {
    paper grows round them: the card is scaled to the sheet's width; the sheet
    fills the card's place from its top. */
 ::view-transition-group(.tb-lift-up) {
-  animation-duration: 0.62s;
+  animation-duration: 0.42s;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 ::view-transition-group(.tb-lift-down) {
-  animation-duration: 0.5s;
+  animation-duration: 0.34s;
   animation-timing-function: cubic-bezier(0.4, 0, 0.15, 1);
 }
 /* following a thread, one card goes back down as the next comes up: the one
@@ -358,10 +358,10 @@ html {
 }
 ::view-transition-image-pair(.tb-lift-up),
 ::view-transition-image-pair(.tb-lift-down) {
-  animation: tb-lift-air 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: tb-lift-air 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 ::view-transition-image-pair(.tb-lift-down) {
-  animation-duration: 0.5s;
+  animation-duration: 0.34s;
 }
 ::view-transition-old(.tb-lift-up),
 ::view-transition-new(.tb-lift-up),
@@ -381,34 +381,34 @@ html {
 /* one face hands over to the other: their opacities always add up to one,
    so the paper is never see-through in the air */
 ::view-transition-old(.tb-lift-up) {
-  animation: tb-face-out 0.62s linear both;
+  animation: tb-face-out 0.42s linear both;
 }
 ::view-transition-new(.tb-lift-up) {
-  animation: tb-face-in 0.62s linear both;
+  animation: tb-face-in 0.42s linear both;
 }
 ::view-transition-old(.tb-lift-down) {
-  animation: tb-face-out 0.5s linear both;
+  animation: tb-face-out 0.34s linear both;
 }
 ::view-transition-new(.tb-lift-down) {
-  animation: tb-face-in 0.5s linear both;
+  animation: tb-face-in 0.34s linear both;
 }
 /* the popup with no card to come from (opened from the list) or go back to */
 ::view-transition-new(.tb-pin-in) {
-  animation: tb-pin-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: tb-pin-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 ::view-transition-old(.tb-pin-out) {
   animation: tb-pin-out 0.2s ease-in both;
 }
 /* "Read the full article": the popup's title block grows into the page's title box */
 ::view-transition-group(tb-head) {
-  animation-duration: 0.56s;
+  animation-duration: 0.4s;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 ::view-transition-old(tb-head) {
-  animation: tb-face-out 0.56s linear both;
+  animation: tb-face-out 0.4s linear both;
 }
 ::view-transition-new(tb-head) {
-  animation: tb-face-in 0.56s linear both;
+  animation: tb-face-in 0.4s linear both;
 }
 @keyframes tb-lift-air {
   0%,
